@@ -238,3 +238,9 @@ staticfiles/
 public/
 new uiux reference lol/
 buat_setup_Render_nanti.txt
+
+# Halaman SIAK yang disimpan untuk import_siak (bisa memuat data akun)
+jadwal*.htm
+jadwal*.html
+Jadwal*.htm
+Jadwal*.html
