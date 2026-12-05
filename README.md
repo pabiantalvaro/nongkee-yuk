@@ -9,7 +9,7 @@ Semua waktu memakai zona **Asia/Jakarta (WIB)**.
 - [Fitur](#fitur)
 - [Menjalankan di komputer sendiri](#menjalankan-di-komputer-sendiri)
 - [Variabel lingkungan (.env)](#variabel-lingkungan-env)
-- [Memperbarui jadwal dari SIAK](#memperbarui-jadwal-dari-siak)
+- [Memperbarui jadwal dari SLCM](#memperbarui-jadwal-dari-slcm)
 - [Deployment](#deployment)
   - [Render + Neon (server utama)](#render--neon-server-utama)
   - [Firebase Hosting (salinan statis)](#firebase-hosting-salinan-statis)
@@ -90,21 +90,66 @@ Membuat `SECRET_KEY` acak:
 
 > Kata sandi database dan `SECRET_KEY` **tidak boleh** ditulis di README, chat grup, atau file yang di-commit. Kalau sempat tersebar, ganti kata sandinya di dashboard Neon dan perbarui `DATABASE_URL` di Render.
 
-## Memperbarui jadwal dari SIAK
+## Memperbarui jadwal dari SLCM
 
-Jadwal Kelas Kosong ada di `meets/data/timetable.json` (saat ini: semester Gasal 2026/2027, 422 jadwal di 41 ruang dari prodi IK, SI, KKI, AI, dan IK S2). Untuk memperbaruinya setiap semester:
+Jadwal Kelas Kosong disimpan di `meets/data/timetable.json`. Saat ini isinya semester **Gasal 2026/2027** (24 Agustus – 18 Desember 2026): **422 jadwal di 41 ruang** dari prodi IK, SI, KKI, AI, dan IK S2. Jadwal ini perlu diimpor ulang **setiap awal semester**, atau saat jadwal kuliah berubah.
 
-1. Login ke SIAK, buka **Jadwal Kuliah Keseluruhan**, pilih satu prodi, lalu simpan halamannya dengan **Ctrl+S → Webpage, HTML only**. Ulangi untuk setiap prodi.
-2. Cek dulu tanpa mengubah apa pun:
+Impor dilakukan dengan perintah `manage.py import_siak`. Perintah ini membaca halaman **Jadwal Kuliah Keseluruhan** dari SLCM (SATU Akademik) yang disimpan sebagai file HTML. Nama perintahnya masih memakai nama lama, `import_siak`.
 
-   ```powershell
-   .\.venv\Scripts\python.exe manage.py import_siak --dry-run "$HOME\Downloads\JadwalIK.htm" "$HOME\Downloads\jadwalSI.htm"
-   ```
+### 1. Simpan halaman jadwal dari SLCM
 
-   Hasilnya menampilkan jumlah jadwal, ruang baru, ruang yang hilang, dan baris yang tidak terbaca.
-3. Jalankan lagi **tanpa** `--dry-run` untuk menulis `timetable.json`, lalu restart server. Commit `timetable.json` supaya server ikut ter-update saat deploy.
+1. Login ke SLCM di browser.
+2. Buka menu **Jadwal Kuliah Keseluruhan**, lalu pilih **satu program studi** dan semester yang sedang berjalan. Pastikan tabelnya berisi kolom *Nama Kelas*, *Jadwal* (misalnya `Selasa, 10:00-11:40 (A6.10 (Ged Baru))`), dan *Dosen*.
+3. Tekan **Ctrl+S**, pilih **Webpage, HTML only**, lalu simpan, misalnya ke folder Downloads dengan nama `JadwalIK.htm`.
+4. Ulangi untuk **setiap prodi** yang ingin dimasukkan, misalnya `jadwalSI.htm`, `jadwalKKI.htm`, `jadwalAI.htm`, dan `jadwalIKS2.htm`.
 
-Impor **mengganti** daftar ruang akademik dan jadwal kelas. Daftar spot santai (`casual`) tidak berubah. Jadwal yang sama di beberapa file hanya disimpan sekali. File `.htm` dari SIAK bisa memuat data akun, jadi **jangan di-commit** (polanya sudah ada di `.gitignore`).
+> File-file ini bisa memuat nama dan data akun SLCM-mu. **Jangan di-commit.** Pola `jadwal*.htm` dan `Jadwal*.htm` sudah ada di `.gitignore`. Paling aman, simpan di luar folder proyek, misalnya di Downloads.
+
+### 2. Cek dulu dengan `--dry-run`
+
+Masukkan semua file sekaligus, satu file per prodi. Opsi `--dry-run` hanya menampilkan ringkasan tanpa mengubah apa pun:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py import_siak --dry-run "$HOME\Downloads\JadwalIK.htm" "$HOME\Downloads\jadwalSI.htm" "$HOME\Downloads\jadwalKKI.htm" "$HOME\Downloads\jadwalAI.htm" "$HOME\Downloads\jadwalIKS2.htm"
+```
+
+Contoh keluarannya:
+
+```text
+422 jadwal kelas di 41 ruang (sebelumnya 422 jadwal di 41 ruang).
+Dry run: timetable.json tidak diubah.
+```
+
+Yang perlu diperhatikan di keluaran:
+- **Jumlah jadwal dan ruang.** Kalau jauh lebih sedikit dari sebelumnya, mungkin ada prodi yang lupa disimpan.
+- **`Ruang baru (…)`**: ruang yang belum ada di jadwal lama. Ini wajar di semester baru.
+- **`Ruang dihapus karena tidak ada di SLCM (…)`**: ruang yang akan hilang dari Kelas Kosong. Kalau ruang Gedung Baru atau Gedung Lama ikut hilang, cek lagi apakah semua prodi sudah dimasukkan.
+- **`Dilewati, format tidak dikenali: …`**: baris jadwal yang tidak bisa dibaca, misalnya kelas hari Minggu. Baris ini tidak ikut diimpor.
+- **Error `Tabel jadwal tidak ditemukan`**: file yang disimpan bukan halaman Jadwal Kuliah Keseluruhan, atau disimpan sebelum tabelnya selesai dimuat. Buka ulang halamannya, tunggu tabelnya tampil, lalu simpan lagi.
+
+### 3. Jalankan impor sungguhan
+
+Jika ringkasannya sudah benar, jalankan perintah yang sama **tanpa** `--dry-run`:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py import_siak "$HOME\Downloads\JadwalIK.htm" "$HOME\Downloads\jadwalSI.htm" "$HOME\Downloads\jadwalKKI.htm" "$HOME\Downloads\jadwalAI.htm" "$HOME\Downloads\jadwalIKS2.htm"
+```
+
+Perintah ini menulis ulang `meets/data/timetable.json`:
+- daftar **ruang akademik** dan **jadwal kelas** diganti dengan isi file SLCM,
+- daftar **spot santai** (`casual`: Kantin Pacil, Stulo, dan lainnya) tidak berubah,
+- jadwal yang sama dari beberapa prodi (misalnya mata kuliah wajib fakultas) hanya disimpan sekali,
+- jam dengan titik seperti `9.00` otomatis diubah menjadi `09:00`.
+
+### 4. Cek hasilnya di aplikasi
+
+1. **Restart** `runserver`, karena jadwal hanya dibaca sekali saat server menyala.
+2. Buka http://127.0.0.1:8000/rooms/, pilih hari kuliah, lalu cari satu ruang, misalnya `A6.10`. Buka **Jadwal ‹hari›** dan cocokkan dengan jadwal di SLCM.
+3. Jalankan test: `.\.venv\Scripts\python.exe manage.py test meets`.
+
+### 5. Kirim ke server
+
+Commit **hanya** `meets/data/timetable.json` (bukan file `.htm`) lewat branch dan pull request seperti biasa. Setelah di-merge ke `main`, Render akan memakai jadwal baru saat deploy berikutnya. nongkee.web.app (salinan statis) tidak perlu di-update untuk jadwal, karena daftar ruangnya hanya tersedia di server Django.
 
 ## Deployment
 
@@ -178,9 +223,9 @@ meets/
   views.py              Halaman Open Meets, Kelas Kosong, Friends, auth
   desktop_api.py        API JSON untuk klien desktop
   timetable.py          Logika jadwal: ruang kosong, kosong sampai, jadwal harian, status radar
-  siak.py               Parser halaman jadwal SIAK
+  siak.py               Parser halaman jadwal SLCM
   management/commands/
-    import_siak.py      Perintah manage.py import_siak
+    import_siak.py      Perintah manage.py import_siak (impor dari SLCM)
   data/timetable.json   Jadwal kuliah dan daftar ruang
   templates/meets/      Template HTML (home, room_cards, friends, friend_detail, auth, ...)
   static/meets/         nongkee.css, nongkee.js
@@ -198,7 +243,7 @@ neon.ts, package.json   Konfigurasi Neon CLI
 .\.venv\Scripts\python.exe manage.py test meets
 ```
 
-Test mencakup: kosong sampai jam dan urutan ruang, meet Nongkee yang memengaruhi jam kosong, ringkasan dan jadwal harian di halaman Kelas Kosong, impor SIAK, serta izin melihat kontak di detail teman.
+Test mencakup: kosong sampai jam dan urutan ruang, meet Nongkee yang memengaruhi jam kosong, ringkasan dan jadwal harian di halaman Kelas Kosong, impor jadwal SLCM, serta izin melihat kontak di detail teman.
 
 ## Catatan dan hal yang belum ada
 
