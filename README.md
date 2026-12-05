@@ -6,6 +6,8 @@
 - **membuat atau ikut sesi belajar bareng (meet)** di ruang tertentu,
 - **menemukan teman** yang sekelas atau seminat, dan melihat apakah mereka sedang kuliah, sedang meet, atau bebas.
 
+**Coba langsung:** https://nongkee.onrender.com
+
 Aplikasi ini dibangun dengan Django. Ada juga klien desktop yang memakai akun dan data yang sama: [nongkee-desktop](https://github.com/imanuelsp/nongkee-desktop).
 
 ## Fitur
@@ -18,6 +20,11 @@ Buat meet dengan judul, topik, hari, sesi, dan ruang (ruang kelas atau tempat sa
 
 **Friends & Radar** (`/friends/`)
 Tambah teman lewat username, lalu lihat status mereka saat ini. Ada juga saran teman dari kelas dan minat yang sama. Halaman detail teman menampilkan kontak mereka (WhatsApp, LINE, Instagram, dan lainnya).
+
+**Halaman admin** (`/admin/`)
+Khusus admin. Di sini admin bisa mengelola semua data: akun, profil, meet beserta pesertanya, dan pertemanan. Selama halaman profil belum ada, **profil pengguna diisi lewat admin**: buka **Users**, pilih akun, lalu isi bagian **Profil nongkee**. Kelas dipilih dari jadwal SLCM, minat diketik dengan pemisah koma, dan kontak diisi di bagian Kontak. Data inilah yang dipakai Friends & Radar untuk status, kelas yang sama, dan saran teman.
+
+> Buat meet lewat aplikasinya, bukan lewat admin. Meet yang dibuat dari admin tidak dicek bentrok ruangnya.
 
 ## Menjalankan di komputer sendiri
 
@@ -104,7 +111,7 @@ Perintah ini menulis ulang `meets/data/timetable.json`:
 
 ### 5. Kirim ke server
 
-Commit **hanya** `meets/data/timetable.json` (jangan file `.htm`-nya) lewat branch dan pull request. Setelah di-merge ke `main`, server akan memakai jadwal baru pada deploy berikutnya.
+Commit **hanya** `meets/data/timetable.json` (jangan file `.htm`-nya) lewat branch dan pull request. Setelah di-merge ke `main`, Render otomatis deploy ulang dan https://nongkee.onrender.com langsung memakai jadwal baru.
 
 ## Deployment
 
@@ -114,9 +121,26 @@ nongkee online di dua tempat dengan fungsi yang berbeda.
 
 Aplikasi lengkap berjalan di [Render](https://render.com) dengan database PostgreSQL dari [Neon](https://neon.tech). Di sinilah pengguna bisa login, membuat meet, dan menambah teman.
 
-Semua pengaturannya sudah ada di [`render.yaml`](render.yaml) dan [`build.sh`](build.sh). Setiap kali ada perubahan yang masuk ke `main`, Render otomatis membangun ulang aplikasi dan menjalankan migrasi database. Jadi untuk deploy, cukup merge pull request ke `main`.
+- **Alamat:** https://nongkee.onrender.com
+- **Pengaturan:** [`render.yaml`](render.yaml) (dibaca Render sebagai Blueprint) dan [`build.sh`](build.sh) (install paket, `collectstatic`, `migrate`). Satu-satunya yang diisi manual di Render adalah `DATABASE_URL`, yaitu connection string dari Neon.
 
-Server Render versi gratis akan “tidur” jika lama tidak dipakai. Akses pertama setelah itu bisa butuh sekitar 30–60 detik.
+**Cara update:** kerjakan perubahan di branch, buka pull request, lalu merge ke `main`. Render otomatis membangun ulang aplikasi dan menjalankan migrasi database. Setelah 3–5 menit, versi baru sudah online. Push ke branch selain `main` tidak memicu deploy.
+
+**Mengecek deploy:** buka service **nongkee** di dashboard Render, lalu lihat tab **Events** atau **Logs**. Deploy berhasil kalau statusnya **Deploy live**. Kalau gagal, versi lama tetap berjalan. Perbaiki lewat PR baru, atau kembali ke versi sebelumnya dengan **Rollback** di tab Events.
+
+**Data aman saat deploy.** Akun, profil, meet, dan pertemanan tersimpan di Neon, bukan di Render, jadi tidak hilang saat aplikasi di-deploy ulang.
+
+**Membuat akun admin di server.** Paket gratis Render tidak punya Shell, jadi akun admin dibuat dari komputer sendiri yang disambungkan ke database Neon:
+
+```powershell
+$env:DATABASE_URL = "postgresql://...connection string dari Neon..."
+.\.venv\Scripts\python.exe manage.py createsuperuser
+Remove-Item Env:DATABASE_URL
+```
+
+Perintah terakhir memutus sambungan ke Neon, supaya perintah berikutnya kembali memakai SQLite lokal. Setelah itu login di https://nongkee.onrender.com/admin/. Untuk menjadikan teman setim sebagai admin, buka akunnya di **Users**, centang **Staff status** dan **Superuser status**, lalu simpan.
+
+Server Render versi gratis akan “tidur” jika lama tidak dipakai. Akses pertama setelah itu bisa butuh sekitar 50 detik, jadi buka situsnya beberapa menit sebelum demo.
 
 ### Firebase Hosting (pratinjau tampilan)
 
@@ -140,6 +164,7 @@ config/                 Pengaturan Django
 meets/
   models.py             Model data: Meet, UserProfile, Friendship, dll.
   views.py              Halaman Open Meets, Kelas Kosong, Friends, login
+  admin.py              Halaman admin (profil, meet, pertemanan)
   timetable.py          Logika jadwal: ruang kosong, kosong sampai jam, status teman
   siak.py               Pembaca halaman jadwal SLCM
   management/commands/
