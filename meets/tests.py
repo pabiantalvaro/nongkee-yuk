@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from .models import Friendship, Meet, RoomUse, UserProfile
 from .siak import build_timetable, parse_siak
-from .timetable import room_options, timetable
+from .timetable import class_catalogue, room_options, timetable
 
 User = get_user_model()
 
@@ -127,3 +127,39 @@ class FriendDetailTests(TestCase):
         self.client.login(username='charlie', password='password123')
         response = self.client.get(reverse('meets:friend_detail', args=[self.bob.pk]))
         self.assertEqual(response.status_code, 403)
+
+
+class AdminTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser('boss', password='pass12345')
+        self.client.force_login(self.admin)
+
+    def test_nongkee_models_listed(self):
+        response = self.client.get('/admin/')
+        for name in ('Meets', 'User profiles', 'Friendships', 'Participations'):
+            self.assertContains(response, name)
+
+    def test_profile_saves_classes_and_interests(self):
+        student = get_user_model().objects.create_user('ani', password='pass12345')
+        label = next(iter(class_catalogue()))
+        response = self.client.post('/admin/meets/userprofile/add/', {
+            'user': student.pk,
+            'display_name': 'Ani',
+            'major': 'Ilmu Komputer',
+            'enrolled_classes': [label],
+            'interests': 'WebDev, AI / ML, webdev',
+        })
+        self.assertEqual(response.status_code, 302)
+        profile = UserProfile.objects.get(user=student)
+        self.assertEqual(profile.enrolled_classes, [label])
+        self.assertEqual(profile.interests, ['WebDev', 'AI / ML'])
+
+    def test_change_pages_load(self):
+        meet = Meet.objects.create(title='Belajar', topic=Meet.Topic.WEB, date=date(2026, 12, 8),
+                                   window=Meet.Window.MORNING, room='A6.10 (Ged Baru)', host=self.admin)
+        UserProfile.objects.create(user=self.admin, enrolled_classes=['Kelas lama'], interests=['WebDev'])
+        for url in (f'/admin/meets/meet/{meet.pk}/change/', f'/admin/auth/user/{self.admin.pk}/change/',
+                    f'/admin/meets/userprofile/{self.admin.profile.pk}/change/'):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertContains(self.client.get(f'/admin/meets/userprofile/{self.admin.profile.pk}/change/'),
+                            'Kelas lama (tidak ada di jadwal)')
