@@ -199,8 +199,16 @@ def signup(request):
         next_url = ''
     form = UserCreationForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
-        login(request, form.save())
-        return redirect(next_url or 'meets:home')
+        try:
+            with transaction.atomic():
+                user = form.save()
+        except IntegrityError:
+            # Two submits of the same form (e.g. a double tap while the server is slow) can both
+            # pass the username check; the second insert then hits the unique constraint.
+            form.add_error('username', 'Username ini sudah dipakai. Kalau baru saja mendaftar, silakan masuk.')
+        else:
+            login(request, user)
+            return redirect(next_url or 'meets:home')
     return render(request, 'meets/auth.html', {'form': form, 'signup': True, 'next': next_url})
 
 

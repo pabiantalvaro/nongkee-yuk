@@ -1,6 +1,8 @@
+from unittest import mock
 from datetime import date
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -163,3 +165,19 @@ class AdminTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 200, url)
         self.assertContains(self.client.get(f'/admin/meets/userprofile/{self.admin.profile.pk}/change/'),
                             'Kelas lama (tidak ada di jadwal)')
+
+
+class SignupTests(TestCase):
+    def test_duplicate_submit_shows_error_instead_of_500(self):
+        data = {'username': 'budi', 'password1': 'Rahasia!12345', 'password2': 'Rahasia!12345'}
+        # Simulate the race: the username check passed, but another request inserted the row first.
+        with mock.patch('django.contrib.auth.forms.UserCreationForm.save', side_effect=IntegrityError('duplicate key')):
+            response = self.client.post('/signup/', data)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Username ini sudah dipakai')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_signup_logs_in(self):
+        response = self.client.post('/signup/', {'username': 'ani', 'password1': 'Rahasia!12345', 'password2': 'Rahasia!12345'})
+        self.assertRedirects(response, '/', fetch_redirect_response=False)
+        self.assertTrue(get_user_model().objects.filter(username='ani').exists())
