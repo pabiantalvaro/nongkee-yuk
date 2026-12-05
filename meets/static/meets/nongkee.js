@@ -391,5 +391,6 @@ function initProfileDropdown() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', initProfileDropdown);
+// Script dimuat dengan `defer`, jadi DOM sudah siap. Cukup dipanggil sekali: kalau dipanggil dua kali,
+// tombol punya dua listener yang membuka lalu langsung menutup menu dalam satu klik.
 initProfileDropdown();
