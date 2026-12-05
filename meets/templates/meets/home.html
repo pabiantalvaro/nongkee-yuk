@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page == 'mine' %}My Meets{% elif page == 'rooms_page' %}Kelas Kosong{% else %}Open Meets{% endif %} · nongkee</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=4">
-  <script src="{% static 'meets/nongkee.js' %}?v=4" defer></script>
+  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=5">
+  <script src="{% static 'meets/nongkee.js' %}?v=5" defer></script>
 </head>
 <body>
 <div id="stage" class="stage{% if page == 'rooms_page' %} show-rooms{% endif %}{% if detail %} open-detail{% endif %}" data-room-options="{% url 'meets:room_options' %}" data-page="{{ page }}">
