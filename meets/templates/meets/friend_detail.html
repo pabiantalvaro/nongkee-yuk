@@ -140,6 +140,10 @@
             </div>
           </div>
         {% endif %}
+
+        {% if friend_detail.live_status.state != 'meet' and friend_detail.live_status.state != 'class' and not friend_detail.next_class and not friend_detail.classes and not friend_detail.interests %}
+          <p class="friend-detail-empty">Belum ada aktivitas, kelas, atau minat.</p>
+        {% endif %}
       </div>
     </section>
   </div>
