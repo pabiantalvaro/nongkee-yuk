@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page == 'mine' %}My Meets{% elif page == 'rooms_page' %}Kelas Kosong{% else %}Open Meets{% endif %} · nongkee</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=4">
-  <script src="{% static 'meets/nongkee.js' %}?v=5" defer></script>
+  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=6">
+  <script src="{% static 'meets/nongkee.js' %}?v=6" defer></script>
 </head>
 <body>
 <div id="stage" class="stage{% if page == 'rooms_page' %} show-rooms{% endif %}{% if detail %} open-detail{% endif %}" data-room-options="{% url 'meets:room_options' %}" data-page="{{ page }}">
@@ -31,15 +31,15 @@
   {% if page == 'rooms_page' %}
     <main id="roomsView">
       <div class="view-head">
-        <h1 class="view-title">Katalog Kelas Kosong</h1>
+        <h1 class="view-title" data-i18n="rooms_title">Empty Classrooms</h1>
         <p class="view-subtitle">Real-time classroom availability synced with Fasilkom UI academic timetable</p>
       </div>
       <div class="room-view-controls" id="directoryFilters">{% include 'meets/room_filters.html' %}</div>
       <div class="discover-tools availability">
-        <input type="search" id="room-search" placeholder="Cari ruang, mis. A6.10 atau Lab…" aria-label="Cari ruang">
-        <label><input type="checkbox" id="only-free"> Hanya ruang kosong</label>
+        <input type="search" id="room-search" placeholder="Search room, e.g. A6.10 or Lab…" aria-label="Search room">
+        <label><input type="checkbox" id="only-free"> <span data-i18n="only_free">Free rooms only</span></label>
       </div>
-      <p id="room-no-results" class="notice" hidden>Tidak ada ruang yang cocok dengan pencarian.</p>
+      <p id="room-no-results" class="notice" hidden>No rooms match your search.</p>
       <div id="roomsGrid" aria-live="polite"></div>
     </main>
   {% else %}

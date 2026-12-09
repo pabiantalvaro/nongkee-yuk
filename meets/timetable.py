@@ -10,7 +10,7 @@ from django.utils import timezone
 from .models import Meet, Participation, RoomUse
 
 DAYS = ('Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu')
-BUILDINGS = [('new', 'Gedung Baru'), ('old', 'Gedung Lama'), ('lab', 'Lab'), ('', 'Semua')]
+BUILDINGS = [('new', 'Gedung Baru')]
 TIMETABLE = Path(__file__).with_name('data') / 'timetable.json'
 ROOM_CODE = re.compile(r'\bA\d\.\d{2}\b')
 
@@ -239,9 +239,9 @@ def get_user_status(user, target_time=None):
     # 3. Free
     return {
         'state': 'free',
-        'badge': 'Nongkee-ready',
+        'badge': 'Free',
         'badge_class': 'status-free',
-        'title': 'Lagi Free',
+        'title': 'Free',
         'location': 'Fasilkom UI',
         'time': 'Sekarang',
         'desc': 'Bisa diajak nongkee / belajar',

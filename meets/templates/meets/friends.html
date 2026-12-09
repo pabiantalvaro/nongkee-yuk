@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Friends & Radar · nongkee</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=4">
-  <script src="{% static 'meets/nongkee.js' %}?v=5" defer></script>
+  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=6">
+  <script src="{% static 'meets/nongkee.js' %}?v=6" defer></script>
 </head>
 <body>
 <div id="stage" class="stage friends-stage{% if detail %} open-detail{% endif %}" data-room-options="{% url 'meets:room_options' %}" data-page="friends">
@@ -96,7 +96,9 @@
           <div class="pending-list">
             {% for req in pending_requests %}
               <div class="pending-card">
-                <div class="av" aria-hidden="true">{{ req.user.username|first|upper }}</div>
+                <div class="av" aria-hidden="true">
+                  {% if req.user.profile.avatar_url %}<img src="{{ req.user.profile.avatar_url }}" alt="{{ req.user.username }}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">{% else %}{{ req.user.username|first|upper }}{% endif %}
+                </div>
                 <div class="pending-info">
                   <strong>{{ req.user.profile.display_name|default:req.user.username }}</strong>
                   <span>@{{ req.user.username }}</span>
@@ -120,7 +122,9 @@
           <div class="pending-list">
             {% for req in sent_requests %}
               <div class="pending-card">
-                <div class="av" aria-hidden="true">{{ req.friend.username|first|upper }}</div>
+                <div class="av" aria-hidden="true">
+                  {% if req.friend.profile.avatar_url %}<img src="{{ req.friend.profile.avatar_url }}" alt="{{ req.friend.username }}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">{% else %}{{ req.friend.username|first|upper }}{% endif %}
+                </div>
                 <div class="pending-info">
                   <strong>{{ req.friend.profile.display_name|default:req.friend.username }}</strong>
                   <span>@{{ req.friend.username }}</span>
@@ -139,11 +143,12 @@
       <!-- Friends Radar Cards Grid (NO Chat buttons) -->
       <div class="friends-grid" id="friendsGrid">
         {% for item in friends %}
-          <article class="friend-card {{ item.status.badge_class }}-card"
+          <article class="friend-card {{ item.status.badge_class }}-card has-banner{% if item.profile.banner_url == 'preset:midnight' %} preset-midnight{% elif item.profile.banner_url == 'preset:violet' %} preset-violet{% elif item.profile.banner_url == 'preset:sunset' %} preset-sunset{% elif not item.profile.banner_url or item.profile.banner_url == 'preset:emerald' %} preset-emerald{% endif %}"
+                   {% if item.profile.banner_url and 'preset:' not in item.profile.banner_url %}style="background-image:url('{{ item.profile.banner_url }}')"{% endif %}
                    data-friend-state="{{ item.status.state }}"
                    data-friend-search="{{ item.profile.display_name|default:item.user.username|lower }} {{ item.user.username|lower }} {{ item.shared_classes|join:' '|lower }} {{ item.shared_interests|join:' '|lower }}">
             <div class="friend-top">
-              <div class="friend-identity">
+              <button type="button" class="friend-identity" data-detail-url="{% url 'meets:friend_detail' item.user.pk %}" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit;">
                 <div class="av friend-av" aria-hidden="true">
                   {% if item.profile.avatar_url %}
                     <img src="{{ item.profile.avatar_url }}" alt="{{ item.user.username }}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
@@ -155,7 +160,7 @@
                   <h2 class="friend-name">{{ item.profile.display_name|default:item.user.username }}</h2>
                   <div class="friend-meta">@{{ item.user.username }} · {{ item.profile.major|default:'Ilmu Komputer' }}</div>
                 </div>
-              </div>
+              </button>
               <span class="status-pill {{ item.status.badge_class }}">{{ item.status.badge }}</span>
             </div>
 
@@ -176,12 +181,14 @@
                 {% else %}
                   <svg class="status-lucide-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
                   <div class="status-details">
-                    <strong class="status-headline">{{ item.profile.custom_status|default:'Free / Nongkee-ready' }}</strong>
+                    {% if item.profile.custom_status %}
+                      <strong class="status-headline">{{ item.profile.custom_status }}</strong>
+                    {% endif %}
                     <span class="status-sub">
                       {% if item.next_class %}
-                        Kelas berikutnya: {{ item.next_class.label }} ({{ item.next_class.day }}, {{ item.next_class.time }})
+                        Next class: {{ item.next_class.label }} ({{ item.next_class.day }}, {{ item.next_class.time }})
                       {% else %}
-                        {{ item.profile.bio|default:'Bisa diajak ngoding / nongkrong' }}
+                        {{ item.profile.bio|default:'Available to study or hang out' }}
                       {% endif %}
                     </span>
                   </div>
@@ -197,14 +204,10 @@
             {% endif %}
 
             <div class="friend-actions">
-              <button type="button" class="open-chat-btn" data-detail-url="{% url 'meets:friend_detail' item.user.pk %}">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                <span>Kontak</span>
-              </button>
               {% if item.status.state == 'meet' and item.status.meet_id %}
-                <button type="button" class="view-meet-btn" data-detail-url="{% url 'meets:detail' item.status.meet_id %}" data-meet-href="{% url 'meets:home' %}?meet={{ item.status.meet_id }}">Lihat Meet</button>
+                <button type="button" class="view-meet-btn" data-detail-url="{% url 'meets:detail' item.status.meet_id %}" data-meet-href="{% url 'meets:home' %}?meet={{ item.status.meet_id }}">View Meet</button>
               {% elif authenticated %}
-                <button type="button" class="ajak-btn" data-invite-user="{{ item.user.username }}">+ Ajak Nongkee</button>
+                <button type="button" class="ajak-btn" data-invite-user="{{ item.user.username }}">+ Invite to Meet</button>
               {% endif %}
 
               {% if authenticated %}
@@ -233,7 +236,9 @@
             {% for s in suggested %}
               <div class="suggested-chip">
                 <div style="display:flex;align-items:center;gap:12px;">
-                  <div class="av mini-av" aria-hidden="true">{{ s.user.username|first|upper }}</div>
+                  <div class="av mini-av" aria-hidden="true">
+                    {% if s.profile.avatar_url %}<img src="{{ s.profile.avatar_url }}" alt="{{ s.user.username }}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">{% else %}{{ s.user.username|first|upper }}{% endif %}
+                  </div>
                   <div class="suggested-text">
                     <strong>{{ s.profile.display_name|default:s.user.username }}</strong>
                     <span>

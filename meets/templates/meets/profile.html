@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Profile · nongkee</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=5">
-  <script src="{% static 'meets/nongkee.js' %}?v=5" defer></script>
+  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=6">
+  <script src="{% static 'meets/nongkee.js' %}?v=6" defer></script>
 </head>
 <body>
 <div id="stage" class="stage" data-page="profile">
@@ -100,9 +100,9 @@
             {% endif %}
           </div>
           <div class="profile-stats-row">
-            <div class="profile-stat-cell"><strong>{{ stats.friends }}</strong><span>Teman</span></div>
-            <div class="profile-stat-cell"><strong>{{ stats.hosted }}</strong><span>Meet dibuat</span></div>
-            <div class="profile-stat-cell"><strong>{{ stats.joined }}</strong><span>Meet diikuti</span></div>
+            <a class="profile-stat-cell" href="{% url 'meets:friends' %}"><strong>{{ stats.friends }}</strong><span>Teman</span></a>
+            <a class="profile-stat-cell" href="{% url 'meets:mine' %}"><strong>{{ stats.hosted }}</strong><span>Meet dibuat</span></a>
+            <a class="profile-stat-cell" href="{% url 'meets:home' %}"><strong>{{ stats.joined }}</strong><span>Meet diikuti</span></a>
           </div>
         </section>
 
@@ -303,9 +303,19 @@
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="{{ form.enrolled_classes.id_for_label }}">Kelas yang diikuti</label>
-        {{ form.enrolled_classes }}
-        <small>Tahan Ctrl / Cmd untuk memilih lebih dari satu.</small>
+        <div class="class-picker-head">
+          <label class="field-label" for="classSearchInput">Kelas yang diikuti</label>
+          <span class="class-count-pill" id="classSelectedCount">0 dipilih</span>
+        </div>
+        <input type="search" id="classSearchInput" class="input-txt" placeholder="Cari mata kuliah atau kelas, mis. DDP atau KI..." autocomplete="off">
+        <div class="class-checklist" id="classChecklist">
+          {% for val, lbl in form.enrolled_classes.field.choices %}
+            <label class="class-check-item" data-class-search="{{ lbl|lower }}">
+              <input type="checkbox" name="enrolled_classes" value="{{ val }}"{% if val in form.enrolled_classes.value %} checked{% endif %}>
+              <span>{{ lbl }}</span>
+            </label>
+          {% endfor %}
+        </div>
         {{ form.enrolled_classes.errors }}
       </div>
 
@@ -432,7 +442,8 @@
     }
   }
   wireDropZone(document.getElementById('avatarDrop'), document.getElementById('avatarFile'), function (file) {
-    return fileToDataUrl(file, 192, 192, 300000).then(function (data) { avatarValue.value = data; renderAvatar(); });
+    return openCropper(file, { ratio: 1, outW: 256, outH: 256, maxBytes: 300000, circle: true, title: 'Crop Foto Profil (1:1)' })
+      .then(function (data) { if (data) { avatarValue.value = data; renderAvatar(); } });
   });
   document.getElementById('avatarClear').addEventListener('click', function () { avatarValue.value = ''; renderAvatar(); });
   renderAvatar();
@@ -456,8 +467,114 @@
     sw.addEventListener('click', function () { bannerValue.value = sw.dataset.preset; renderBanner(); });
   });
   wireDropZone(document.getElementById('bannerDrop'), document.getElementById('bannerFile'), function (file) {
-    return fileToDataUrl(file, 1200, 400, 900000).then(function (data) { bannerValue.value = data; renderBanner(); });
+    return openCropper(file, { ratio: 3, outW: 1200, outH: 400, maxBytes: 900000, circle: false, title: 'Crop Banner (3:1)' })
+      .then(function (data) { if (data) { bannerValue.value = data; renderBanner(); } });
   });
+
+  // Searchable class checklist + selected counter
+  var classSearch = document.getElementById('classSearchInput');
+  var classList = document.getElementById('classChecklist');
+  var classCount = document.getElementById('classSelectedCount');
+  function updateClassCount() {
+    if (!classList || !classCount) return;
+    classCount.textContent = classList.querySelectorAll('input:checked').length + ' dipilih';
+  }
+  classList?.addEventListener('change', updateClassCount);
+  classSearch?.addEventListener('input', function () {
+    var q = classSearch.value.trim().toLowerCase();
+    classList.querySelectorAll('.class-check-item').forEach(function (item) {
+      item.hidden = Boolean(q) && !item.dataset.classSearch.includes(q);
+    });
+  });
+  updateClassCount();
+
+  // Interactive Crop Editor Modal (drag to pan + zoom slider)
+  function openCropper(file, opts) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var modal = document.createElement('div');
+        modal.className = 'crop-modal-backdrop';
+        modal.innerHTML =
+          '<div class="crop-modal-card">' +
+            '<h3>' + opts.title + '</h3>' +
+            '<div class="crop-stage' + (opts.circle ? ' is-circle' : '') + '" style="aspect-ratio:' + opts.ratio + '"><canvas></canvas></div>' +
+            '<label class="crop-zoom-row"><span>Zoom</span><input type="range" min="1" max="3" step="0.02" value="1"></label>' +
+            '<div class="crop-actions">' +
+              '<button type="button" class="btn-secondary-pill" data-crop-cancel>Batal</button>' +
+              '<button type="button" class="btn-primary-pill" data-crop-apply>Terapkan</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(modal);
+
+        var stageEl = modal.querySelector('.crop-stage');
+        var canvas = modal.querySelector('canvas');
+        var zoomInput = modal.querySelector('input[type="range"]');
+        var cw = opts.circle ? 280 : 480;
+        var ch = Math.round(cw / opts.ratio);
+        canvas.width = cw;
+        canvas.height = ch;
+        var ctx = canvas.getContext('2d');
+
+        var baseScale = Math.max(cw / img.width, ch / img.height);
+        var zoom = 1;
+        var ox = 0, oy = 0, dragging = false, sx = 0, sy = 0;
+
+        function clampOffsets() {
+          var sw = img.width * baseScale * zoom;
+          var sh = img.height * baseScale * zoom;
+          var maxX = Math.max(0, (sw - cw) / 2);
+          var maxY = Math.max(0, (sh - ch) / 2);
+          ox = Math.max(-maxX, Math.min(maxX, ox));
+          oy = Math.max(-maxY, Math.min(maxY, oy));
+        }
+
+        function draw() {
+          clampOffsets();
+          ctx.clearRect(0, 0, cw, ch);
+          var sw = img.width * baseScale * zoom;
+          var sh = img.height * baseScale * zoom;
+          ctx.drawImage(img, (cw - sw) / 2 + ox, (ch - sh) / 2 + oy, sw, sh);
+        }
+
+        zoomInput.addEventListener('input', function () { zoom = parseFloat(zoomInput.value); draw(); });
+        stageEl.addEventListener('pointerdown', function (e) { dragging = true; sx = e.clientX; sy = e.clientY; stageEl.setPointerCapture(e.pointerId); });
+        stageEl.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          ox += e.clientX - sx; oy += e.clientY - sy;
+          sx = e.clientX; sy = e.clientY;
+          draw();
+        });
+        stageEl.addEventListener('pointerup', function () { dragging = false; });
+
+        modal.querySelector('[data-crop-cancel]').addEventListener('click', function () {
+          modal.remove();
+          resolve(null);
+        });
+        modal.querySelector('[data-crop-apply]').addEventListener('click', function () {
+          var out = document.createElement('canvas');
+          out.width = opts.outW;
+          out.height = opts.outH;
+          var octx = out.getContext('2d');
+          var scaleRatio = opts.outW / cw;
+          var sw = img.width * baseScale * zoom * scaleRatio;
+          var sh = img.height * baseScale * zoom * scaleRatio;
+          octx.drawImage(img, (opts.outW - sw) / 2 + ox * scaleRatio, (opts.outH - sh) / 2 + oy * scaleRatio, sw, sh);
+          var data = out.toDataURL('image/webp', 0.85);
+          if (!data.startsWith('data:image/webp') || data.length > opts.maxBytes) {
+            data = out.toDataURL('image/jpeg', 0.82);
+          }
+          modal.remove();
+          resolve(data);
+        });
+        draw();
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Invalid image')); };
+      img.src = url;
+    });
+  }
   document.getElementById('bannerClear').addEventListener('click', function () {
     bannerValue.value = 'preset:emerald'; renderBanner();
   });

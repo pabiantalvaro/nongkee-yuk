@@ -370,8 +370,7 @@ document.addEventListener('click', async event => {
 function initProfileDropdown() {
   const btn = document.querySelector('#profileMenuBtn');
   const menu = document.querySelector('#profileDropdown');
-  if (!btn || !menu || btn.dataset.bound) return;  // init runs twice (DOMContentLoaded + immediately); bind once
-  btn.dataset.bound = '1';
+  if (!btn || !menu) return;
 
   const setOpen = (open) => {
     menu.hidden = !open;
@@ -392,5 +391,35 @@ function initProfileDropdown() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', initProfileDropdown);
+// Script dimuat dengan `defer`, jadi DOM sudah siap. Cukup dipanggil sekali: kalau dipanggil dua kali,
+// tombol punya dua listener yang membuka lalu langsung menutup menu dalam satu klik.
 initProfileDropdown();
+
+// Language preference (default: 'en', optional 'id' in Settings)
+(function initLanguage() {
+  const dict = {
+    en: { my_profile: 'My Profile', language: 'Language', rooms_title: 'Empty Classrooms', only_free: 'Free rooms only' },
+    id: { my_profile: 'Profil Saya', language: 'Bahasa', rooms_title: 'Katalog Kelas Kosong', only_free: 'Hanya ruang kosong' }
+  };
+  function applyLang(lang) {
+    const t = dict[lang] || dict.en;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      if (t[key]) el.textContent = t[key];
+    });
+    document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+      const active = btn.dataset.langBtn === lang;
+      btn.style.background = active ? 'var(--brand)' : '';
+      btn.style.color = active ? '#fff' : '';
+    });
+  }
+  const saved = localStorage.getItem('nongkee_lang') || 'en';
+  applyLang(saved);
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-lang-btn]');
+    if (!btn) return;
+    const lang = btn.dataset.langBtn;
+    localStorage.setItem('nongkee_lang', lang);
+    applyLang(lang);
+  });
+})();

@@ -16,6 +16,7 @@ urlpatterns = [
     path('rooms/options/', views.rooms, name='room_options'),
     path('meets/create/', views.create, name='create'),
     path('meets/<int:pk>/', views.detail, name='detail'),
+    path('meets/<int:pk>/edit/', views.edit_meet, name='edit_meet'),
     path('meets/<int:pk>/action/', views.act, name='act'),
     # Shared Desktop Tkinter API (nongkee-desktop)
     path('api/state/', desktop_api.state, name='desktop_state'),

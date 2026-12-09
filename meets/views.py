@@ -152,6 +152,32 @@ def create(request):
 
 @login_required
 @require_POST
+def edit_meet(request, pk):
+    meet = get_object_or_404(meet_queryset(), pk=pk)
+    if meet.host_id != request.user.id:
+        return HttpResponseForbidden('Only the host can edit this meet.')
+    if not active_meet(meet):
+        return HttpResponseBadRequest('This meet has already ended.')
+
+    title = (request.POST.get('title') or '').strip()[:100]
+    topic = request.POST.get('topic') or meet.topic
+    join_mode = request.POST.get('join_mode') or meet.join_mode
+    if not title:
+        return HttpResponseBadRequest('Title cannot be empty.')
+    if topic in dict(Meet.Topic.choices):
+        meet.topic = topic
+    if join_mode in dict(Meet.JoinMode.choices):
+        meet.join_mode = join_mode
+    meet.title = title
+    meet.save(update_fields=['title', 'topic', 'join_mode'])
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return JsonResponse({'success': True})
+    return redirect(f"{reverse('meets:home')}?meet={meet.pk}")
+
+
+@login_required
+@require_POST
 def act(request, pk):
     action = request.POST.get('action')
     page = request.POST.get('page')
@@ -199,8 +225,16 @@ def signup(request):
         next_url = ''
     form = UserCreationForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
-        login(request, form.save())
-        return redirect(next_url or 'meets:home')
+        try:
+            with transaction.atomic():
+                user = form.save()
+        except IntegrityError:
+            # Two submits of the same form (e.g. a double tap while the server is slow) can both
+            # pass the username check; the second insert then hits the unique constraint.
+            form.add_error('username', 'Username ini sudah dipakai. Kalau baru saja mendaftar, silakan masuk.')
+        else:
+            login(request, user)
+            return redirect(next_url or 'meets:home')
     return render(request, 'meets/auth.html', {'form': form, 'signup': True, 'next': next_url})
 
 

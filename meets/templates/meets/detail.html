@@ -16,6 +16,7 @@
             {% csrf_token %}
             <input type="hidden" name="page" value="{{ page|default:'home' }}">
             {% if detail.is_host %}
+              <button type="button" class="btn-secondary-pill" id="toggleEditMeetBtn" onclick="const f=document.getElementById('editMeetForm'); f.hidden=!f.hidden;">Edit meet</button>
               <button id="btn" name="action" value="cancel" class="cancel-meet-btn">Cancel meet</button>
             {% elif detail.member %}
               <button id="btn" name="action" value="leave">{% if detail.member.status == 'pending' %}Withdraw request{% else %}Leave meet{% endif %}</button>
@@ -28,6 +29,35 @@
           <p class="membership-status">This meet has ended.</p>
         {% endif %}
       </div>
+
+      {% if detail.is_host and detail.active %}
+        <form id="editMeetForm" class="edit-meet-form" method="post" action="{% url 'meets:edit_meet' detail.meet.pk %}" hidden>
+          {% csrf_token %}
+          <label class="edit-meet-label">Meet Title
+            <input type="text" name="title" class="input-txt" maxlength="100" value="{{ detail.meet.title }}" required>
+          </label>
+          <div class="edit-meet-row">
+            <label class="edit-meet-label">Topic
+              <select name="topic" class="input-txt">
+                {% for val, lbl in detail.meet.Topic.choices %}
+                  <option value="{{ val }}"{% if detail.meet.topic == val %} selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="edit-meet-label">Join Mode
+              <select name="join_mode" class="input-txt">
+                {% for val, lbl in detail.meet.JoinMode.choices %}
+                  <option value="{{ val }}"{% if detail.meet.join_mode == val %} selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+          <div class="edit-meet-actions">
+            <button type="submit" class="btn-primary-pill">Save Changes</button>
+            <button type="button" class="btn-secondary-pill" onclick="document.getElementById('editMeetForm').hidden=true;">Cancel</button>
+          </div>
+        </form>
+      {% endif %}
 
       {% if detail.is_host and detail.active and detail.pending %}
         <section class="requests">

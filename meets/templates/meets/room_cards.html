@@ -35,7 +35,11 @@
             </div>
             <div class="day-hours" aria-hidden="true">{% for hour in room.day.hours %}<span style="left:{{ hour.left }}%">{{ hour.label }}</span>{% endfor %}</div>
             <ol class="day-list">
-              {% for seg in room.day.segments %}<li class="seg-{{ seg.kind }}"><span class="day-time">{{ seg.start }}–{{ seg.end }}</span> {{ seg.label }}</li>{% endfor %}
+              {% for seg in room.day.segments %}
+                {% if seg.kind != 'free' %}
+                  <li class="seg-{{ seg.kind }}"><span class="day-time">{{ seg.start }}–{{ seg.end }}</span> {{ seg.label }}</li>
+                {% endif %}
+              {% endfor %}
             </ol>
           </details>
         {% endif %}

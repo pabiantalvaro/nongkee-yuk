@@ -24,8 +24,15 @@
           <div class="profile-dropdown-sep"></div>
           <a class="profile-dropdown-item" href="{% url 'meets:profile' %}" role="menuitem">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span>My Profile</span>
+            <span data-i18n="my_profile">My Profile</span>
           </a>
+          <div class="profile-dropdown-item" style="justify-content:space-between;cursor:default;">
+            <span data-i18n="language">Language</span>
+            <span style="display:inline-flex;gap:4px;">
+              <button type="button" class="mini-pill" data-lang-btn="en">EN</button>
+              <button type="button" class="mini-pill" data-lang-btn="id">ID</button>
+            </span>
+          </div>
           <div class="profile-dropdown-sep"></div>
           <form method="post" action="{% url 'meets:logout' %}">
             {% csrf_token %}
