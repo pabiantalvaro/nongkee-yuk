@@ -1,43 +1,125 @@
 # nongkee
 
-**nongkee** adalah aplikasi web untuk mahasiswa Fasilkom UI yang butuh tempat belajar. Lewat nongkee kamu bisa:
+**nongkee** adalah aplikasi web untuk mahasiswa Fasilkom UI yang butuh tempat belajar atau nongkrong di kampus. Masalah yang mau diselesaikan sederhana: susah tahu ruang kelas mana yang sedang kosong dan sampai jam berapa, dan ajakan belajar bareng sering tenggelam di grup chat.
+
+Lewat nongkee kamu bisa:
 
 - **mencari ruang kelas kosong** dan tahu sampai jam berapa ruang itu bisa dipakai,
-- **membuat atau ikut sesi belajar bareng (meet)** di ruang tertentu,
-- **menemukan teman** yang sekelas atau seminat, dan melihat apakah mereka sedang kuliah, sedang meet, atau bebas.
+- **membuat atau ikut sesi belajar bareng (meet)** di ruang tertentu tanpa takut bentrok,
+- **menemukan teman** yang sekelas atau seminat, lalu melihat apakah mereka sedang kuliah, sedang meet, atau bebas,
+- **mengatur profil** berisi foto, banner, kelas, minat, dan kontak.
 
 **Coba langsung:** https://nongkee.onrender.com
 
-Aplikasi ini dibangun dengan Django. Ada juga klien desktop yang memakai akun dan data yang sama: [nongkee-desktop](https://github.com/imanuelsp/nongkee-desktop).
+Ada juga klien desktop yang memakai akun dan data yang sama: [nongkee-desktop](https://github.com/imanuelsp/nongkee-desktop).
+
+## Daftar isi
+
+- [Fitur](#fitur)
+- [Teknologi dan alasan pemilihannya](#teknologi-dan-alasan-pemilihannya)
+- [Cara kerja](#cara-kerja)
+- [Dependensi](#dependensi)
+- [Instalasi](#instalasi)
+- [Menjalankan aplikasi](#menjalankan-aplikasi)
+- [Memperbarui jadwal dari SLCM](#memperbarui-jadwal-dari-slcm)
+- [Deployment](#deployment)
+- [Struktur proyek](#struktur-proyek)
 
 ## Fitur
 
 **Kelas Kosong** (`/rooms/`)
-Pilih hari, sesi waktu (08–10, 10–12, 13–15, 15–17), dan gedung. nongkee menampilkan ruang yang kosong beserta keterangan seperti “Kosong sampai 13:00”. Ruang yang paling lama kosong ada di urutan atas. Kamu bisa mencari ruang berdasarkan nama (misalnya `A6.10`). Setiap ruang juga punya jadwal seharian dalam bentuk garis waktu. Dari kartu ruang, tombol **Start Meet Here** langsung membuka form meet di ruang itu.
+Pilih hari, sesi waktu (08–10, 10–12, 13–15, 15–17), dan area (Gedung Baru, Gedung Lama, Lab). nongkee menampilkan ruang yang kosong beserta keterangan seperti “Kosong sampai 13:00”, dengan ruang yang paling lama kosong di urutan atas. Ruang bisa dicari berdasarkan nama (misalnya `A6.10`), dan setiap ruang punya jadwal seharian dalam bentuk garis waktu. Tombol **Start Meet Here** langsung membuka form meet di ruang itu.
 
 **Open Meets** (`/`) dan **My Meets** (`/my-meets/`)
-Buat meet dengan judul, topik, hari, sesi, dan ruang (ruang kelas atau tempat santai seperti Kantin Pacil). Meet bisa terbuka untuk semua orang, atau harus disetujui host dulu. Satu ruang kelas tidak bisa dipakai dua meet di sesi yang sama.
+Buat meet dengan judul, topik, hari, sesi, dan ruang (ruang kelas atau spot santai seperti Kantin Pacil). Meet bisa terbuka untuk semua orang, atau harus disetujui host dulu. Host bisa **mengedit** judul, topik, dan aturan gabung, menerima atau menolak permintaan, dan membatalkan meet. Satu ruang kelas tidak bisa dipakai dua meet di sesi yang sama.
 
 **Friends & Radar** (`/friends/`)
-Tambah teman lewat username, lalu lihat status mereka saat ini. Ada juga saran teman dari kelas dan minat yang sama. Halaman detail teman menampilkan kontak mereka (WhatsApp, LINE, Instagram, dan lainnya).
+Tambah teman lewat username, lalu lihat status mereka saat ini: sedang meet, sedang kuliah, atau bebas. Ada saran teman dari kelas dan minat yang sama. Mengklik teman membuka **halaman profil lengkapnya**, termasuk kontak (WhatsApp, LINE, Instagram, GitHub, dan lainnya) yang hanya terlihat oleh teman.
+
+**Profil** (`/profile/`)
+Buka lewat menu nama di pojok kanan atas, lalu pilih **My Profile**. Di sini kamu bisa:
+- mengunggah foto profil dan banner, lalu memotongnya langsung di browser (atau memilih banner preset),
+- mengisi nama tampilan, bio, status, NPM, jurusan, semester, dan lokasi,
+- memilih kelas yang diambil dari jadwal SLCM (ada saran kelas sesuai semester) dan mengisi minat,
+- mengisi kontak,
+- melihat statistik: jumlah teman, meet yang di-host, dan meet yang diikuti.
+
+Semester naik otomatis setiap Januari dan Agustus, jadi tidak perlu diubah manual tiap semester. Kelas dan minat di profil inilah yang dipakai Friends & Radar untuk status, kelas yang sama, dan saran teman.
+
+**Bahasa EN/ID**
+Bahasa tampilan bisa diganti lewat menu nama di pojok kanan atas. Pilihannya disimpan di browser.
 
 **Halaman admin** (`/admin/`)
-Khusus admin. Di sini admin bisa mengelola semua data: akun, profil, meet beserta pesertanya, dan pertemanan. Selama halaman profil belum ada, **profil pengguna diisi lewat admin**: buka **Users**, pilih akun, lalu isi bagian **Profil nongkee**. Kelas dipilih dari jadwal SLCM, minat diketik dengan pemisah koma, dan kontak diisi di bagian Kontak. Data inilah yang dipakai Friends & Radar untuk status, kelas yang sama, dan saran teman.
+Khusus admin, untuk mengelola akun, profil, meet beserta pesertanya, dan pertemanan.
 
-> Buat meet lewat aplikasinya, bukan lewat admin. Meet yang dibuat dari admin tidak dicek bentrok ruangnya.
+## Teknologi dan alasan pemilihannya
 
-## Menjalankan di komputer sendiri
+| Teknologi | Dipakai untuk | Kenapa dipilih |
+|---|---|---|
+| **Python + Django 6** | Seluruh aplikasi web: routing, halaman, form, login | Satu framework sudah menyediakan login, ORM, migrasi database, form dengan validasi, perlindungan CSRF, dan halaman admin. Tim bisa fokus ke fitur, bukan menyusun banyak library. Python juga bahasa yang paling dikuasai tim. |
+| **Template Django + JavaScript biasa** | Tampilan dan interaksi (filter ruang, popup, crop foto) | Halaman dirender di server, jadi cepat terbuka dan tidak butuh proses build (tanpa React/Node). JavaScript hanya dipakai untuk bagian yang perlu interaktif, misalnya mengambil daftar ruang tanpa reload halaman. |
+| **PostgreSQL (Neon)** | Database di server | PostgreSQL andal untuk data yang saling terhubung (user, meet, peserta, pertemanan) dan mendukung constraint yang dipakai untuk mencegah ruang dobel. Neon menyediakan PostgreSQL terkelola gratis di region Singapore, jadi dekat dengan pengguna dan tidak perlu mengurus server database sendiri. |
+| **SQLite** | Database saat development | Sudah bawaan Python, tidak perlu instalasi apa pun. Cukup `migrate` dan aplikasi langsung jalan. |
+| **File JSON untuk jadwal** (`timetable.json`) | Jadwal kuliah dan daftar ruang | Jadwal hanya berubah sekali per semester dan cuma dibaca, tidak ditulis pengguna. Menyimpannya sebagai file membuat pencarian ruang kosong cepat (dibaca sekali lalu disimpan di memori), dan perubahan jadwal tercatat jelas di git. |
+| **Render** | Hosting aplikasi | Ada paket gratis, dan aplikasi otomatis di-deploy ulang setiap ada perubahan di branch `main`. Semua pengaturannya ditulis di `render.yaml`, jadi bisa dibuat ulang kapan saja. |
+| **Gunicorn + WhiteNoise** | Menjalankan Django di server dan menyajikan CSS/JS | Gunicorn adalah server Python standar untuk produksi. WhiteNoise menyajikan file statis langsung dari Django, jadi tidak perlu CDN atau server tambahan. |
+| **Firebase Hosting** | Pratinjau tampilan statis | Gratis dan cepat untuk memamerkan tampilan halaman tanpa server. |
 
-Butuh **Python 3.12** atau lebih baru. Dari folder repositori, jalankan di PowerShell:
+## Cara kerja
+
+**Alur umum.** Browser meminta halaman ke Django. Django mengambil data dari database (meet, profil, teman) dan dari `timetable.json` (jadwal kuliah), lalu merender HTML dari template. Untuk interaksi tanpa reload, misalnya mengganti hari atau gedung di Kelas Kosong, JavaScript memanggil `/rooms/options/` dan mengganti daftar ruang dengan HTML yang dikirim server.
+
+**Menentukan ruang kosong.** Untuk setiap ruang, nongkee menggabungkan dua sumber pada hari yang dipilih: jadwal kuliah dari `timetable.json` dan meet nongkee yang sudah memesan ruang itu. Ruang dianggap kosong kalau tidak ada kelas atau meet yang bertabrakan dengan sesi yang dipilih. Keterangan “kosong sampai jam berapa” diambil dari kegiatan berikutnya di ruang itu. Ruang lalu diurutkan dari yang paling lama kosong.
+
+**Mencegah ruang dobel.** Saat meet dibuat di ruang kelas, nongkee mencatat pemakaian ruang (`RoomUse`) dalam satu transaksi database. Tabel itu punya aturan unik untuk kombinasi tanggal, sesi, dan ruang. Kalau dua orang memesan ruang yang sama hampir bersamaan, database hanya menerima yang pertama, dan yang kedua mendapat pesan bahwa ruang sudah terpakai.
+
+**Status teman.** Status di Friends & Radar dihitung saat halaman dibuka. Kalau temanmu sedang ikut meet, statusnya “sedang meet”. Kalau salah satu kelas di profilnya sedang berlangsung menurut jadwal, statusnya “sedang kuliah”. Selain itu, statusnya “bebas”. Saran teman diurutkan dari jumlah kelas yang sama (bobot lebih besar) dan minat yang sama.
+
+**Foto profil dan banner.** Gambar dipotong dan diperkecil langsung di browser, lalu dikirim sebagai teks (data URL). Server memeriksa ukuran dan isi file (bukan hanya namanya) dan hanya menerima JPG, PNG, atau WebP. Gambar disimpan di database, jadi tidak perlu layanan penyimpanan file terpisah.
+
+**Akun.** Login memakai sistem akun bawaan Django dengan username dan password. Password disimpan dalam bentuk hash, tidak pernah dalam teks asli.
+
+**Klien desktop.** Aplikasi `nongkee-desktop` memakai API JSON di `/api/state/` dan `/api/account/…`, dengan akun dan data yang sama seperti web.
+
+## Dependensi
+
+Semua dependensi Python ada di [`requirements.txt`](requirements.txt):
+
+| Paket | Fungsi |
+|---|---|
+| `Django` | Framework web utama |
+| `asgiref`, `sqlparse`, `tzdata` | Dependensi bawaan Django (async, format SQL, data zona waktu WIB) |
+| `psycopg[binary]` | Penghubung Django ke PostgreSQL (Neon) |
+| `dj-database-url` | Membaca alamat database dari variabel `DATABASE_URL` |
+| `python-dotenv` | Membaca pengaturan dari file `.env` saat development |
+| `gunicorn` | Server untuk menjalankan Django di Render |
+| `whitenoise` | Menyajikan file CSS/JS di server |
+| `requests` | Request HTTP dari sisi server |
+
+Yang perlu dipasang di komputer:
+- **Python 3.12** atau lebih baru (wajib)
+- **Git** (untuk mengambil kode)
+- **Node.js** (hanya kalau mau memperbarui pratinjau di Firebase)
+
+## Instalasi
 
 ```powershell
+git clone https://github.com/pabiantalvaro/nongkee-yuk.git
+cd nongkee-yuk
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe manage.py migrate
+```
+
+Langkah ini membuat lingkungan Python terpisah (`.venv`), memasang semua dependensi, lalu membuat database SQLite lokal (`db.sqlite3`) beserta tabel-tabelnya. File `.env` tidak diperlukan untuk menjalankan aplikasi di komputer sendiri.
+
+## Menjalankan aplikasi
+
+```powershell
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Lalu buka http://127.0.0.1:8000/. Di lokal, aplikasi memakai database SQLite (`db.sqlite3`), jadi tidak perlu menyiapkan apa-apa lagi.
+Buka http://127.0.0.1:8000/, lalu buat akun lewat **Sign up**. Setelah itu isi profilmu lewat menu nama di pojok kanan atas, pilih **My Profile**.
 
 Untuk membuka halaman admin (`/admin/`), buat akun admin dulu:
 
@@ -113,6 +195,7 @@ Perintah ini menulis ulang `meets/data/timetable.json`:
 
 Commit **hanya** `meets/data/timetable.json` (jangan file `.htm`-nya) lewat branch dan pull request. Setelah di-merge ke `main`, Render otomatis deploy ulang dan https://nongkee.onrender.com langsung memakai jadwal baru.
 
+
 ## Deployment
 
 nongkee online di dua tempat dengan fungsi yang berbeda.
@@ -157,15 +240,18 @@ firebase deploy --only hosting
 
 `build_static.py` menyimpan halaman-halaman Django sebagai file HTML di folder `public/`, lalu `firebase deploy` mengunggah folder itu.
 
+
 ## Struktur proyek
 
 ```
-config/                 Pengaturan Django
+config/                 Pengaturan Django (settings, urls, wsgi)
 meets/
-  models.py             Model data: Meet, UserProfile, Friendship, dll.
-  views.py              Halaman Open Meets, Kelas Kosong, Friends, login
-  admin.py              Halaman admin (profil, meet, pertemanan)
+  models.py             Model data: Meet, RoomUse, Participation, UserProfile, Friendship
+  views.py              Halaman Open Meets, Kelas Kosong, Friends, Profil, login
+  forms.py              Form meet dan profil, termasuk validasi foto dan banner
   timetable.py          Logika jadwal: ruang kosong, kosong sampai jam, status teman
+  admin.py              Halaman admin
+  desktop_api.py        API JSON untuk nongkee-desktop
   siak.py               Pembaca halaman jadwal SLCM
   management/commands/
     import_siak.py      Perintah impor jadwal
@@ -174,4 +260,5 @@ meets/
   static/meets/         nongkee.css, nongkee.js
 build_static.py         Ekspor halaman statis untuk Firebase
 render.yaml, build.sh   Pengaturan deploy Render
+requirements.txt        Daftar dependensi Python
 ```
