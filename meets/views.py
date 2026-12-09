@@ -547,6 +547,38 @@ def _whatsapp_url(raw):
     return f'https://wa.me/{digits}' if len(digits) >= 8 else ''
 
 
+def _suggested_users(viewer, limit=4):
+    """Return suggested classmates for the viewer, prioritized by shared classes & interests."""
+    if not viewer or not viewer.is_authenticated:
+        return []
+    viewer_prof, _ = UserProfile.objects.get_or_create(user=viewer)
+    own_classes = set(viewer_prof.enrolled_classes or [])
+    own_interests = {i.casefold() for i in (viewer_prof.interests or [])}
+    excluded_ids = set(
+        Friendship.objects.filter(user=viewer).values_list('friend_id', flat=True)
+    ) | set(
+        Friendship.objects.filter(friend=viewer).values_list('user_id', flat=True)
+    )
+    excluded_ids.add(viewer.id)
+    candidates = User.objects.filter(is_active=True).exclude(id__in=excluded_ids).select_related('profile')[:30]
+    suggested = []
+    for u in candidates:
+        u_prof = getattr(u, 'profile', None)
+        u_classes = set((u_prof.enrolled_classes if u_prof else []) or [])
+        u_interests = (u_prof.interests if u_prof else []) or []
+        shared_c = sorted(own_classes.intersection(u_classes))
+        shared_i = [i for i in u_interests if i.casefold() in own_interests]
+        suggested.append({
+            'user': u,
+            'profile': u_prof,
+            'shared_classes': shared_c,
+            'shared_interests': shared_i,
+            'score': len(shared_c) * 3 + len(shared_i),
+        })
+    suggested.sort(key=lambda s: (-s['score'], s['user'].username))
+    return suggested[:limit]
+
+
 @require_GET
 @never_cache
 def friend_detail(request, pk):
@@ -602,6 +634,7 @@ def friend_detail(request, pk):
             'contact': contact,
             'has_contact': has_contact,
         },
+        'suggested': _suggested_users(request.user, limit=4),
     })
 
 
@@ -648,4 +681,5 @@ def profile_page(request):
             'hosted': Meet.objects.filter(host=user).count(),
             'joined': Participation.objects.filter(user=user, status=Participation.Status.JOINED).count(),
         },
+        'suggested': _suggested_users(user, limit=4),
     })

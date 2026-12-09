@@ -29,6 +29,8 @@
   </nav>
 
   <main id="profileMain">
+    <div class="profile-shell">
+      <div class="profile-main-col">
     <div class="view-head">
       <h1 class="view-title">My Profile</h1>
       <p class="view-subtitle">Begini tampilan profilmu untuk teman-teman di nongkee</p>
@@ -197,6 +199,51 @@
           {% endif %}
         </section>
       </div>
+    </div>
+      </div>
+
+      <aside class="profile-right-rail" aria-label="Who to follow">
+        <section class="follow-card">
+          <div class="follow-card-head">
+            <h2 class="follow-card-title">More to follow</h2>
+            <a href="{% url 'meets:friends' %}" class="follow-card-link">See all</a>
+          </div>
+          {% if suggested %}
+            <ul class="follow-list">
+              {% for s in suggested %}
+                <li class="follow-item">
+                  <div class="follow-item-left">
+                    <span class="av follow-av" aria-hidden="true">
+                      {% if s.profile and s.profile.avatar_url %}
+                        <img src="{{ s.profile.avatar_url }}" alt="{{ s.profile.display_name|default:s.user.username }}" referrerpolicy="no-referrer">
+                      {% else %}
+                        {{ s.user.username|first|upper }}
+                      {% endif %}
+                    </span>
+                    <div class="follow-meta">
+                      <span class="follow-name">{{ s.profile.display_name|default:s.user.username }}</span>
+                      <span class="follow-handle">@{{ s.user.username }}</span>
+                      {% if s.shared_classes %}
+                        <span class="follow-reason">{{ s.shared_classes|length }} shared class{{ s.shared_classes|length|pluralize:"es" }}</span>
+                      {% elif s.shared_interests %}
+                        <span class="follow-reason">{{ s.shared_interests|length }} shared interest{{ s.shared_interests|length|pluralize }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <form method="post" action="{% url 'meets:friends_action' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="send">
+                    <input type="hidden" name="target_id" value="{{ s.user.pk }}">
+                    <button type="submit" class="follow-btn">Follow</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="follow-empty">No new suggestions right now.</p>
+          {% endif %}
+        </section>
+      </aside>
     </div>
   </main>
 
