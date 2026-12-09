@@ -370,7 +370,8 @@ document.addEventListener('click', async event => {
 function initProfileDropdown() {
   const btn = document.querySelector('#profileMenuBtn');
   const menu = document.querySelector('#profileDropdown');
-  if (!btn || !menu) return;
+  if (!btn || !menu || btn.dataset.bound) return;  // init runs twice (DOMContentLoaded + immediately); bind once
+  btn.dataset.bound = '1';
 
   const setOpen = (open) => {
     menu.hidden = !open;
@@ -391,6 +392,5 @@ function initProfileDropdown() {
   });
 }
 
-// Script dimuat dengan `defer`, jadi DOM sudah siap. Cukup dipanggil sekali: kalau dipanggil dua kali,
-// tombol punya dua listener yang membuka lalu langsung menutup menu dalam satu klik.
+document.addEventListener('DOMContentLoaded', initProfileDropdown);
 initProfileDropdown();

@@ -17,7 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .forms import CreateMeetForm, SlotForm
+from .forms import CreateMeetForm, ProfileForm, SlotForm, banner_parts
 from .models import BlogPost, ChatMessage, Friendship, Meet, Participation, RoomUse, UserProfile
 from .timetable import BUILDINGS, DAYS, class_catalogue, get_user_status, initial_slot, local_end, local_start, next_class, room_keys, room_options, timetable
 
@@ -199,16 +199,8 @@ def signup(request):
         next_url = ''
     form = UserCreationForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
-        try:
-            with transaction.atomic():
-                user = form.save()
-        except IntegrityError:
-            # Two submits of the same form (e.g. a double tap while the server is slow) can both
-            # pass the username check; the second insert then hits the unique constraint.
-            form.add_error('username', 'Username ini sudah dipakai. Kalau baru saja mendaftar, silakan masuk.')
-        else:
-            login(request, user)
-            return redirect(next_url or 'meets:home')
+        login(request, form.save())
+        return redirect(next_url or 'meets:home')
     return render(request, 'meets/auth.html', {'form': form, 'signup': True, 'next': next_url})
 
 
@@ -575,5 +567,51 @@ def friend_detail(request, pk):
             'shared_interests': shared_interests,
             'contact': contact,
             'has_contact': has_contact,
+        },
+    })
+
+
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def profile_page(request):
+    """The signed-in user's own profile: view everything and edit it in a modal."""
+    user = request.user
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    if not profile.display_name:
+        profile.display_name = user.username.title()
+        profile.save(update_fields=['display_name'])
+
+    if request.method == 'POST':
+        form = ProfileForm(request.POST, instance=profile)
+        if form.is_valid():
+            form.save()
+            return redirect('meets:profile')
+    else:
+        form = ProfileForm(instance=profile)
+
+    classes = list(profile.enrolled_classes or [])
+    website = (profile.website_url or '').strip()
+    if website and not re.match(r'^https?://', website, re.IGNORECASE):
+        website = f'https://{website}'
+    banner_preset, banner_image = banner_parts(profile.banner_url)
+
+    return render(request, 'meets/profile.html', {
+        'page': 'profile',
+        'form': form,
+        'form_open': request.method == 'POST',  # reopen the modal when validation fails
+        'profile': profile,
+        'banner_preset': banner_preset,
+        'banner_image': banner_image,
+        'website': website,
+        'whatsapp_url': _whatsapp_url(profile.whatsapp),
+        'live_status': get_user_status(user),
+        'next_class': next_class(classes),
+        'classes': classes,
+        'interests': list(profile.interests or []),
+        'stats': {
+            'friends': Friendship.objects.filter(user=user, status=Friendship.Status.ACCEPTED).count(),
+            'hosted': Meet.objects.filter(host=user).count(),
+            'joined': Participation.objects.filter(user=user, status=Participation.Status.JOINED).count(),
         },
     })

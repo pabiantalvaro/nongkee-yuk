@@ -184,3 +184,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Profile pictures/banners are resized in the browser and posted as data URLs.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024

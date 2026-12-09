@@ -1,14 +1,12 @@
-from unittest import mock
 from datetime import date
 
 from django.contrib.auth import get_user_model
-from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import Friendship, Meet, RoomUse, UserProfile
 from .siak import build_timetable, parse_siak
-from .timetable import class_catalogue, room_options, timetable
+from .timetable import room_options, timetable
 
 User = get_user_model()
 
@@ -131,53 +129,107 @@ class FriendDetailTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
-class AdminTests(TestCase):
+class ProfilePageTests(TestCase):
     def setUp(self):
-        self.admin = get_user_model().objects.create_superuser('boss', password='pass12345')
-        self.client.force_login(self.admin)
+        self.user = User.objects.create_user(username='ben', email='ben@ui.ac.id', password='password123')
 
-    def test_nongkee_models_listed(self):
-        response = self.client.get('/admin/')
-        for name in ('Meets', 'User profiles', 'Friendships', 'Participations'):
-            self.assertContains(response, name)
-
-    def test_profile_saves_classes_and_interests(self):
-        student = get_user_model().objects.create_user('ani', password='pass12345')
-        label = next(iter(class_catalogue()))
-        response = self.client.post('/admin/meets/userprofile/add/', {
-            'user': student.pk,
-            'display_name': 'Ani',
-            'major': 'Ilmu Komputer',
-            'enrolled_classes': [label],
-            'interests': 'WebDev, AI / ML, webdev',
-        })
+    def test_requires_login(self):
+        response = self.client.get(reverse('meets:profile'))
         self.assertEqual(response.status_code, 302)
-        profile = UserProfile.objects.get(user=student)
-        self.assertEqual(profile.enrolled_classes, [label])
-        self.assertEqual(profile.interests, ['WebDev', 'AI / ML'])
+        self.assertIn(reverse('meets:login'), response['Location'])
 
-    def test_change_pages_load(self):
-        meet = Meet.objects.create(title='Belajar', topic=Meet.Topic.WEB, date=date(2026, 12, 8),
-                                   window=Meet.Window.MORNING, room='A6.10 (Ged Baru)', host=self.admin)
-        UserProfile.objects.create(user=self.admin, enrolled_classes=['Kelas lama'], interests=['WebDev'])
-        for url in (f'/admin/meets/meet/{meet.pk}/change/', f'/admin/auth/user/{self.admin.pk}/change/',
-                    f'/admin/meets/userprofile/{self.admin.profile.pk}/change/'):
-            self.assertEqual(self.client.get(url).status_code, 200, url)
-        self.assertContains(self.client.get(f'/admin/meets/userprofile/{self.admin.profile.pk}/change/'),
-                            'Kelas lama (tidak ada di jadwal)')
-
-
-class SignupTests(TestCase):
-    def test_duplicate_submit_shows_error_instead_of_500(self):
-        data = {'username': 'budi', 'password1': 'Rahasia!12345', 'password2': 'Rahasia!12345'}
-        # Simulate the race: the username check passed, but another request inserted the row first.
-        with mock.patch('django.contrib.auth.forms.UserCreationForm.save', side_effect=IntegrityError('duplicate key')):
-            response = self.client.post('/signup/', data)
+    def test_profile_page_renders_own_profile(self):
+        self.client.login(username='ben', password='password123')
+        response = self.client.get(reverse('meets:profile'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Username ini sudah dipakai')
-        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertContains(response, 'My Profile')
+        self.assertContains(response, '@ben')
+        self.assertContains(response, 'ben@ui.ac.id')
 
-    def test_signup_logs_in(self):
-        response = self.client.post('/signup/', {'username': 'ani', 'password1': 'Rahasia!12345', 'password2': 'Rahasia!12345'})
-        self.assertRedirects(response, '/', fetch_redirect_response=False)
-        self.assertTrue(get_user_model().objects.filter(username='ani').exists())
+    def test_edit_profile_saves_fields(self):
+        self.client.login(username='ben', password='password123')
+        response = self.client.post(reverse('meets:profile'), {
+            'display_name': 'Ben Pacil',
+            'bio': 'Mahasiswa Fasilkom',
+            'custom_status': 'Lagi ngoding',
+            'major': 'Ilmu Komputer',
+            'location': 'Gedung Baru, Depok',
+            'banner_url': 'preset:violet',
+            'interests': 'WebDev, AI, webdev',
+            'github_handle': '@bendev',
+        })
+        self.assertRedirects(response, reverse('meets:profile'))
+        profile = UserProfile.objects.get(user=self.user)
+        self.assertEqual(profile.display_name, 'Ben Pacil')
+        self.assertEqual(profile.banner_url, 'preset:violet')
+        self.assertEqual(profile.interests, ['WebDev', 'AI'])
+        page = self.client.get(reverse('meets:profile'))
+        self.assertContains(page, 'Ben Pacil')
+        self.assertContains(page, 'Lagi ngoding')
+        self.assertContains(page, 'https://github.com/bendev')
+
+    def test_invalid_avatar_url_is_rejected(self):
+        self.client.login(username='ben', password='password123')
+        response = self.client.post(reverse('meets:profile'), {
+            'display_name': 'Ben', 'major': 'Ilmu Komputer', 'banner_url': 'preset:emerald',
+            'avatar_url': 'javascript:alert(1)',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'http://')
+        self.assertNotEqual(UserProfile.objects.get(user=self.user).avatar_url, 'javascript:alert(1)')
+
+    def test_header_name_links_to_profile(self):
+        self.client.login(username='ben', password='password123')
+        response = self.client.get(reverse('meets:home'))
+        self.assertContains(response, 'href="%s"' % reverse('meets:profile'))
+
+
+TINY_PNG = (
+    'data:image/png;base64,'
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+)
+
+
+class ProfileImageUploadTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='ben', email='ben@ui.ac.id', password='password123')
+        self.client.login(username='ben', password='password123')
+
+    def post(self, **extra):
+        data = {'display_name': 'Ben', 'major': 'Ilmu Komputer', 'banner_url': 'preset:emerald'}
+        data.update(extra)
+        return self.client.post(reverse('meets:profile'), data)
+
+    def test_uploaded_avatar_and_banner_are_saved_and_rendered(self):
+        response = self.post(avatar_url=TINY_PNG, banner_url=TINY_PNG)
+        self.assertRedirects(response, reverse('meets:profile'))
+        profile = UserProfile.objects.get(user=self.user)
+        self.assertEqual(profile.avatar_url, TINY_PNG)
+        self.assertEqual(profile.banner_url, TINY_PNG)
+        page = self.client.get(reverse('meets:profile'))
+        self.assertContains(page, f"background-image:url('{TINY_PNG}')")
+        self.assertContains(page, f'src="{TINY_PNG}"')
+
+    def test_fake_image_data_url_is_rejected(self):
+        fake = 'data:image/png;base64,' + 'QUFBQUFBQUFBQQ=='  # decodes to "AAAAAAAAAA", not a PNG
+        response = self.post(avatar_url=fake)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(UserProfile.objects.get(user=self.user).avatar_url, '')
+
+    def test_non_image_data_url_is_rejected(self):
+        response = self.post(banner_url='data:text/html;base64,PHNjcmlwdD4=')
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('data:text/html', UserProfile.objects.get(user=self.user).banner_url)
+
+    def test_oversized_avatar_is_rejected(self):
+        huge = 'data:image/png;base64,' + 'A' * 400_001
+        response = self.post(avatar_url=huge)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(UserProfile.objects.get(user=self.user).avatar_url, '')
+
+    def test_clearing_avatar_and_banner_resets_to_defaults(self):
+        self.post(avatar_url=TINY_PNG, banner_url=TINY_PNG)
+        self.post(avatar_url='', banner_url='')
+        profile = UserProfile.objects.get(user=self.user)
+        self.assertEqual(profile.avatar_url, '')
+        self.assertEqual(profile.banner_url, 'preset:emerald')

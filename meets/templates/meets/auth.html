@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if signup %}Create account{% else %}Sign in{% endif %} · nongkee</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=6">
+  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=4">
 </head>
 <body class="auth-page">
   <main class="auth-card">
@@ -30,14 +30,5 @@
       {% endif %}
     </div>
   </main>
-  <script>
-    // Cegah tombol ditekan berkali-kali saat server lambat, supaya form tidak terkirim dobel.
-    document.getElementById('passwordAuthForm').addEventListener('submit', event => {
-      const button = event.target.querySelector('button[type="submit"]');
-      if (button.disabled) { event.preventDefault(); return; }
-      button.disabled = true;
-      button.textContent = 'Tunggu sebentar…';
-    });
-  </script>
 </body>
 </html>

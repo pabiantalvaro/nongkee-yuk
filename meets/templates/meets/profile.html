@@ -1,0 +1,468 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Profile · nongkee</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=5">
+  <script src="{% static 'meets/nongkee.js' %}?v=5" defer></script>
+</head>
+<body>
+<div id="stage" class="stage" data-page="profile">
+  {% include 'meets/header.html' %}
+
+  <nav aria-label="Main navigation">
+    <a class="nav-item" href="{% url 'meets:rooms_page' %}" aria-label="Kelas Kosong">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span class="tooltip">Kelas Kosong</span>
+    </a>
+    <a class="nav-item" href="{% url 'meets:home' %}" aria-label="Open Meets">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2M19 18v2"/></svg>
+      <span class="tooltip">Open Meets</span>
+    </a>
+    <a class="nav-item" href="{% url 'meets:friends' %}" aria-label="Friends & Radar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="tooltip">Friends & Radar</span>
+    </a>
+  </nav>
+
+  <main id="profileMain">
+    <div class="view-head">
+      <h1 class="view-title">My Profile</h1>
+      <p class="view-subtitle">Begini tampilan profilmu untuk teman-teman di nongkee</p>
+    </div>
+
+    <!-- Hero: banner, avatar, name, status -->
+    <section class="profile-hero-card" aria-label="Profile header">
+      <div class="profile-banner{% if banner_preset %} preset-{{ banner_preset }}{% endif %}"{% if banner_image %} style="background-image:url('{{ banner_image }}')"{% endif %}>
+        <span class="banner-glow banner-glow-1"></span>
+        <span class="banner-glow banner-glow-2"></span>
+        <button type="button" class="edit-banner-btn" data-open-profile-modal>Ganti banner</button>
+      </div>
+      <div class="profile-identity-row">
+        <div class="profile-identity-left">
+          <div class="profile-avatar-box">
+            <div class="profile-avatar-circle">
+              {% if profile.avatar_url %}
+                <img src="{{ profile.avatar_url }}" alt="{{ profile.display_name }}" referrerpolicy="no-referrer">
+              {% else %}
+                {{ profile.get_avatar_display }}
+              {% endif %}
+            </div>
+          </div>
+          <div class="profile-name-col">
+            <div class="profile-title-line">
+              <span class="profile-display-name">{{ profile.display_name }}</span>
+              <span class="profile-live-pill">{{ live_status.badge }}</span>
+              {% if profile.major %}<span class="blog-tag">{{ profile.major }}</span>{% endif %}
+            </div>
+            <span class="profile-handle-meta">@{{ user.get_username }}{% if profile.npm %} · NPM {{ profile.npm }}{% endif %}</span>
+            {% if profile.custom_status %}
+              <button type="button" class="discord-status-pill" data-open-profile-modal>
+                <span class="discord-status-icon" aria-hidden="true">●</span>
+                <span>{{ profile.custom_status }}</span>
+              </button>
+            {% endif %}
+          </div>
+        </div>
+        <div class="profile-hero-actions">
+          <button type="button" class="btn-primary-pill" id="openProfileModal" data-open-profile-modal>Edit Profile</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="profile-columns">
+      <!-- Left column -->
+      <aside class="profile-sidebar">
+        <section class="profile-card" aria-labelledby="about-heading">
+          <div class="profile-card-header">
+            <h2 id="about-heading">Tentang Saya</h2>
+          </div>
+          {% if profile.bio %}
+            <p class="profile-bio-text">{{ profile.bio }}</p>
+          {% else %}
+            <p class="profile-bio-text">Belum ada bio. Klik <strong>Edit Profile</strong> untuk menambahkannya.</p>
+          {% endif %}
+          <div class="profile-meta-list">
+            {% if profile.location %}
+              <div class="profile-meta-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>{{ profile.location }}</span>
+              </div>
+            {% endif %}
+            {% if user.email %}
+              <div class="profile-meta-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                <span>{{ user.email }}</span>
+              </div>
+            {% endif %}
+          </div>
+          <div class="profile-stats-row">
+            <div class="profile-stat-cell"><strong>{{ stats.friends }}</strong><span>Teman</span></div>
+            <div class="profile-stat-cell"><strong>{{ stats.hosted }}</strong><span>Meet dibuat</span></div>
+            <div class="profile-stat-cell"><strong>{{ stats.joined }}</strong><span>Meet diikuti</span></div>
+          </div>
+        </section>
+
+        <section class="profile-card" aria-labelledby="connections-heading">
+          <div class="profile-card-header">
+            <h2 id="connections-heading">Kontak &amp; Koneksi</h2>
+          </div>
+          <div class="connections-list">
+            {% if profile.github_handle %}
+              <a class="connection-item" href="https://github.com/{{ profile.github_handle|cut:'@' }}" target="_blank" rel="noopener noreferrer">
+                <div class="connection-left"><div class="connection-icon-box github">GH</div>
+                  <div class="connection-text"><span class="connection-platform">GitHub</span><span class="connection-handle">{{ profile.github_handle|cut:'@' }}</span></div></div>
+              </a>
+            {% endif %}
+            {% if profile.instagram_handle %}
+              <a class="connection-item" href="https://instagram.com/{{ profile.instagram_handle|cut:'@' }}" target="_blank" rel="noopener noreferrer">
+                <div class="connection-left"><div class="connection-icon-box instagram">IG</div>
+                  <div class="connection-text"><span class="connection-platform">Instagram</span><span class="connection-handle">@{{ profile.instagram_handle|cut:'@' }}</span></div></div>
+              </a>
+            {% endif %}
+            {% if profile.steam_handle %}
+              <div class="connection-item">
+                <div class="connection-left"><div class="connection-icon-box steam">ST</div>
+                  <div class="connection-text"><span class="connection-platform">Steam</span><span class="connection-handle">{{ profile.steam_handle }}</span></div></div>
+              </div>
+            {% endif %}
+            {% if profile.whatsapp %}
+              {% if whatsapp_url %}<a class="connection-item" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% else %}<div class="connection-item">{% endif %}
+                <div class="connection-left"><div class="connection-icon-box web">WA</div>
+                  <div class="connection-text"><span class="connection-platform">WhatsApp</span><span class="connection-handle">{{ profile.whatsapp }}</span></div></div>
+              {% if whatsapp_url %}</a>{% else %}</div>{% endif %}
+            {% endif %}
+            {% if profile.line_id %}
+              <div class="connection-item">
+                <div class="connection-left"><div class="connection-icon-box web">LN</div>
+                  <div class="connection-text"><span class="connection-platform">LINE</span><span class="connection-handle">{{ profile.line_id }}</span></div></div>
+              </div>
+            {% endif %}
+            {% if website %}
+              <a class="connection-item" href="{{ website }}" target="_blank" rel="noopener noreferrer">
+                <div class="connection-left"><div class="connection-icon-box web">WW</div>
+                  <div class="connection-text"><span class="connection-platform">Website / LinkedIn</span><span class="connection-handle">{{ website }}</span></div></div>
+              </a>
+            {% endif %}
+            {% if not profile.github_handle and not profile.instagram_handle and not profile.steam_handle and not profile.whatsapp and not profile.line_id and not website %}
+              <p class="connection-empty">Belum ada kontak. Tambahkan lewat Edit Profile supaya teman bisa menghubungimu.</p>
+            {% endif %}
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right column -->
+      <div class="profile-sidebar">
+        <section class="profile-card" aria-labelledby="schedule-heading">
+          <div class="profile-card-header">
+            <div>
+              <h2 id="schedule-heading">Jadwal &amp; Kelas</h2>
+              <p class="profile-card-sub">Status sekarang: {{ live_status.badge }}</p>
+            </div>
+          </div>
+          {% if live_status.state == 'meet' or live_status.state == 'class' %}
+            <div class="activity-item is-{{ live_status.state }}">
+              <strong>{{ live_status.title }}</strong>
+              <span>{{ live_status.location }} · {{ live_status.time }} WIB</span>
+            </div>
+          {% endif %}
+          {% if next_class %}
+            <p class="next-class-line">Kelas berikutnya: <strong>{{ next_class.label }}</strong> · {{ next_class.day }}, {{ next_class.time }} WIB ({{ next_class.room }})</p>
+          {% endif %}
+          {% if classes %}
+            <div>
+              <span class="detail-sublabel">Kelas diikuti</span>
+              <div class="blog-tags-row">
+                {% for cls in classes %}<span class="blog-tag">{{ cls }}</span>{% endfor %}
+              </div>
+            </div>
+          {% else %}
+            <p class="friend-detail-empty">Belum memilih kelas. Pilih kelasmu lewat Edit Profile agar jadwal dan teman sekelas muncul.</p>
+          {% endif %}
+        </section>
+
+        <section class="profile-card" aria-labelledby="interest-heading">
+          <div class="profile-card-header">
+            <h2 id="interest-heading">Minat</h2>
+          </div>
+          {% if interests %}
+            <div class="blog-tags-row">
+              {% for interest in interests %}<span class="blog-tag">{{ interest }}</span>{% endfor %}
+            </div>
+          {% else %}
+            <p class="friend-detail-empty">Belum ada minat. Tambahkan supaya kamu dapat saran teman yang cocok.</p>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Edit Profile modal -->
+  <div class="profile-modal-scrim" id="profileScrim"{% if not form_open %} hidden{% endif %}></div>
+  <form class="profile-modal" id="profileModal" method="post" action="{% url 'meets:profile' %}" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle"{% if not form_open %} hidden{% endif %}>
+    {% csrf_token %}
+    <div class="profile-modal-header">
+      <h2 id="profileModalTitle">Edit Profile</h2>
+      <button type="button" class="close-btn" id="closeProfileModal" aria-label="Tutup">×</button>
+    </div>
+
+    {% if form.errors %}
+      <p class="form-error" role="alert">Ada isian yang belum valid. Cek lagi kolom yang ditandai.</p>
+    {% endif %}
+
+    <div class="profile-form-grid">
+      <div class="field-group">
+        <label class="field-label" for="{{ form.display_name.id_for_label }}">Nama tampilan</label>
+        {{ form.display_name }}
+        {{ form.display_name.errors }}
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.bio.id_for_label }}">Bio</label>
+        {{ form.bio }}
+        {{ form.bio.errors }}
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.custom_status.id_for_label }}">Status singkat</label>
+        {{ form.custom_status }}
+        {{ form.custom_status.errors }}
+      </div>
+
+      <div class="profile-form-row">
+        <div class="field-group">
+          <label class="field-label" for="{{ form.npm.id_for_label }}">NPM</label>
+          {{ form.npm }}
+          {{ form.npm.errors }}
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="{{ form.major.id_for_label }}">Jurusan</label>
+          {{ form.major }}
+          {{ form.major.errors }}
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.location.id_for_label }}">Lokasi</label>
+        {{ form.location }}
+        {{ form.location.errors }}
+      </div>
+
+      <p class="form-error" id="uploadError" role="alert" hidden></p>
+
+      <div class="field-group">
+        <span class="field-label">Foto profil</span>
+        <div class="upload-box" id="avatarDrop">
+          <div class="upload-preview avatar-preview" id="avatarPreview" aria-hidden="true"></div>
+          <div class="upload-text">
+            <strong>Tarik &amp; lepas foto ke sini</strong>
+            <small>atau pilih dari perangkatmu (JPG, PNG, WebP, GIF)</small>
+            <div class="upload-actions">
+              <label class="btn-secondary-pill" for="avatarFile">Pilih file</label>
+              <button type="button" class="btn-secondary-pill" id="avatarClear">Hapus foto</button>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+        {{ form.avatar_url }}
+        {{ form.avatar_url.errors }}
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Banner</span>
+        <div class="upload-box banner-drop" id="bannerDrop">
+          <div class="upload-preview banner-preview profile-banner" id="bannerPreview" aria-hidden="true"></div>
+          <div class="upload-text">
+            <strong>Tarik &amp; lepas gambar banner</strong>
+            <small>Rasio lebar terbaik (mis. 3:1). Atau pilih warna di bawah.</small>
+            <div class="upload-actions">
+              <label class="btn-secondary-pill" for="bannerFile">Pilih file</label>
+              <button type="button" class="btn-secondary-pill" id="bannerClear">Pakai warna</button>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="bannerFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+        <div class="preset-grid" id="presetGrid">
+          <button type="button" class="preset-swatch preset-emerald" data-preset="preset:emerald" title="Emerald" aria-label="Emerald"></button>
+          <button type="button" class="preset-swatch preset-midnight" data-preset="preset:midnight" title="Midnight" aria-label="Midnight"></button>
+          <button type="button" class="preset-swatch preset-violet" data-preset="preset:violet" title="Violet" aria-label="Violet"></button>
+          <button type="button" class="preset-swatch preset-sunset" data-preset="preset:sunset" title="Sunset" aria-label="Sunset"></button>
+        </div>
+        {{ form.banner_url }}
+        {{ form.banner_url.errors }}
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.interests.id_for_label }}">Minat</label>
+        {{ form.interests }}
+        <small>{{ form.interests.help_text }}</small>
+        {{ form.interests.errors }}
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.enrolled_classes.id_for_label }}">Kelas yang diikuti</label>
+        {{ form.enrolled_classes }}
+        <small>Tahan Ctrl / Cmd untuk memilih lebih dari satu.</small>
+        {{ form.enrolled_classes.errors }}
+      </div>
+
+      <div class="profile-form-row">
+        <div class="field-group">
+          <label class="field-label" for="{{ form.github_handle.id_for_label }}">GitHub</label>
+          {{ form.github_handle }}
+          {{ form.github_handle.errors }}
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="{{ form.instagram_handle.id_for_label }}">Instagram</label>
+          {{ form.instagram_handle }}
+          {{ form.instagram_handle.errors }}
+        </div>
+      </div>
+      <div class="profile-form-row">
+        <div class="field-group">
+          <label class="field-label" for="{{ form.steam_handle.id_for_label }}">Steam</label>
+          {{ form.steam_handle }}
+          {{ form.steam_handle.errors }}
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="{{ form.line_id.id_for_label }}">LINE ID</label>
+          {{ form.line_id }}
+          {{ form.line_id.errors }}
+        </div>
+      </div>
+      <div class="profile-form-row">
+        <div class="field-group">
+          <label class="field-label" for="{{ form.whatsapp.id_for_label }}">WhatsApp / HP</label>
+          {{ form.whatsapp }}
+          {{ form.whatsapp.errors }}
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="{{ form.website_url.id_for_label }}">Website / LinkedIn</label>
+          {{ form.website_url }}
+          {{ form.website_url.errors }}
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-hero-actions">
+      <button type="submit" class="btn-primary-pill">Simpan</button>
+      <button type="button" class="btn-secondary-pill" id="cancelProfileModal">Batal</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('profileModal');
+  var scrim = document.getElementById('profileScrim');
+  function setOpen(open) { modal.hidden = !open; scrim.hidden = !open; }
+  document.querySelectorAll('[data-open-profile-modal]').forEach(function (b) {
+    b.addEventListener('click', function () { setOpen(true); });
+  });
+  ['closeProfileModal', 'cancelProfileModal'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function () { setOpen(false); });
+  });
+  scrim.addEventListener('click', function () { setOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+
+  var errorBox = document.getElementById('uploadError');
+  function showError(msg) { errorBox.textContent = msg || ''; errorBox.hidden = !msg; }
+
+  // Resize/crop an image file in the browser and return a JPEG data URL (keeps the database small).
+  function fileToDataUrl(file, w, h, maxChars) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
+        return reject(new Error('Pilih file gambar (JPG, PNG, WebP, atau GIF).'));
+      }
+      if (file.size > 15 * 1024 * 1024) return reject(new Error('Ukuran file maksimal 15 MB.'));
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        var scale = Math.max(w / img.width, h / img.height);   // cover + center crop
+        var sw = w / scale, sh = h / scale;
+        ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        var q = 0.85, out = canvas.toDataURL('image/jpeg', q);
+        while (out.length > maxChars && q > 0.3) { q -= 0.15; out = canvas.toDataURL('image/jpeg', q); }
+        out.length > maxChars ? reject(new Error('Gambar terlalu besar, coba gambar lain.')) : resolve(out);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca.')); };
+      img.src = url;
+    });
+  }
+
+  function wireDropZone(zone, fileInput, onFile) {
+    function handle(file) { showError(''); onFile(file).catch(function (e) { showError(e.message); }); }
+    fileInput.addEventListener('change', function () {
+      if (fileInput.files[0]) handle(fileInput.files[0]);
+      fileInput.value = '';
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('is-drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('is-drag'); });
+    });
+    zone.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handle(f);
+    });
+  }
+
+  // ---- Avatar ----
+  var avatarValue = document.getElementById('avatarValue');
+  var avatarPreview = document.getElementById('avatarPreview');
+  var initial = '{{ profile.get_avatar_display|escapejs }}' || '?';
+  function renderAvatar() {
+    avatarPreview.textContent = '';
+    if (avatarValue.value) {
+      var img = document.createElement('img');
+      img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = avatarValue.value;
+      avatarPreview.appendChild(img);
+    } else {
+      avatarPreview.textContent = initial;
+    }
+  }
+  wireDropZone(document.getElementById('avatarDrop'), document.getElementById('avatarFile'), function (file) {
+    return fileToDataUrl(file, 192, 192, 300000).then(function (data) { avatarValue.value = data; renderAvatar(); });
+  });
+  document.getElementById('avatarClear').addEventListener('click', function () { avatarValue.value = ''; renderAvatar(); });
+  renderAvatar();
+
+  // ---- Banner ----
+  var bannerValue = document.getElementById('bannerValue');
+  var bannerPreview = document.getElementById('bannerPreview');
+  var swatches = document.querySelectorAll('#presetGrid .preset-swatch');
+  function renderBanner() {
+    var v = bannerValue.value || 'preset:emerald';
+    bannerPreview.className = 'upload-preview banner-preview profile-banner';
+    bannerPreview.style.backgroundImage = '';
+    if (v.indexOf('preset:') === 0) {
+      bannerPreview.classList.add('preset-' + v.slice(7));
+    } else {
+      bannerPreview.style.backgroundImage = 'url("' + v + '")';
+    }
+    swatches.forEach(function (sw) { sw.classList.toggle('active', sw.dataset.preset === v); });
+  }
+  swatches.forEach(function (sw) {
+    sw.addEventListener('click', function () { bannerValue.value = sw.dataset.preset; renderBanner(); });
+  });
+  wireDropZone(document.getElementById('bannerDrop'), document.getElementById('bannerFile'), function (file) {
+    return fileToDataUrl(file, 1200, 400, 900000).then(function (data) { bannerValue.value = data; renderBanner(); });
+  });
+  document.getElementById('bannerClear').addEventListener('click', function () {
+    bannerValue.value = 'preset:emerald'; renderBanner();
+  });
+  renderBanner();
+})();
+</script>
+</body>
+</html>

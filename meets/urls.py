@@ -7,6 +7,7 @@ app_name = 'meets'
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('profile/', views.profile_page, name='profile'),
     path('friends/', views.friends_view, name='friends'),
     path('friends/action/', views.friends_action, name='friends_action'),
     path('friends/<int:pk>/', views.friend_detail, name='friend_detail'),
