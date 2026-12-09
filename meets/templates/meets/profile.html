@@ -63,7 +63,7 @@
               {% if profile.major %}<span class="blog-tag">{{ profile.major }}</span>{% endif %}
               {% if current_semester %}<span class="blog-tag">Semester {{ current_semester }}</span>{% endif %}
             </div>
-            <span class="profile-handle-meta">@{{ user.get_username }}{% if profile.npm %} · NPM {{ profile.npm }}{% endif %}</span>
+            <span class="profile-handle-meta">@{{ profile_user.get_username }}{% if profile.npm %} · NPM {{ profile.npm }}{% endif %}</span>
             {% if profile.custom_status %}
               <button type="button" class="discord-status-pill" data-open-profile-modal>
                 <span class="discord-status-icon" aria-hidden="true">●</span>
@@ -99,10 +99,10 @@
                 <span>{{ profile.location }}</span>
               </div>
             {% endif %}
-            {% if user.email %}
+            {% if profile_user.email %}
               <div class="profile-meta-item">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-                <span>{{ user.email }}</span>
+                <span>{{ profile_user.email }}</span>
               </div>
             {% endif %}
           </div>
