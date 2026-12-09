@@ -79,6 +79,27 @@ class UserProfile(models.Model):
     website_url = models.CharField(max_length=200, blank=True, default='')
     enrolled_classes = models.JSONField(default=list, blank=True)
     interests = models.JSONField(default=list, blank=True)
+    semester = models.PositiveSmallIntegerField(null=True, blank=True)
+    semester_updated_at = models.DateField(null=True, blank=True)
+
+    def current_semester(self, today=None):
+        """Return effective semester, auto-incrementing every January and August."""
+        if not self.semester:
+            return None
+        if not self.semester_updated_at:
+            return self.semester
+        from django.utils import timezone
+        today = today or timezone.localdate()
+        if today <= self.semester_updated_at:
+            return self.semester
+        # Count January (1) and August (8) milestones strictly after updated_at and <= today
+        bumps = 0
+        for year in range(self.semester_updated_at.year, today.year + 1):
+            for month in (1, 8):
+                milestone = today.replace(year=year, month=month, day=1)
+                if self.semester_updated_at < milestone <= today:
+                    bumps += 1
+        return min(self.semester + bumps, 14)
 
     def __str__(self):
         return self.display_name or self.user.username

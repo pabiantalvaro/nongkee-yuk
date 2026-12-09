@@ -4583,6 +4583,10 @@ a.profile-stat-cell:hover {
   min-width: 0;
 }
 
+.profile-hero-card {
+  margin-bottom: 18px;
+}
+
 .profile-right-rail {
   width: 100%;
   max-width: 760px;

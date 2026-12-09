@@ -579,6 +579,29 @@ def _suggested_users(viewer, limit=4):
     return suggested[:limit]
 
 
+def _top_suggested_classes(semester, limit=6):
+    """Return top suggested classes from the catalogue tailored to the user's semester."""
+    catalogue = class_catalogue()
+    if not semester or not catalogue:
+        return catalogue[:limit]
+    # Heuristic: early semesters (1-2) favor foundational courses (DDP, Kalkulus, Matdis, PSD),
+    # mid (3-4) favor core (SDA, Basdat, PBP, OS, Jarkom), upper (5+) favor electives/advanced.
+    if semester <= 2:
+        keywords = ('ddp', 'kalkulus', 'matdis', 'psd', 'aljabar', 'pok', 'mpkt')
+    elif semester <= 4:
+        keywords = ('sda', 'basdat', 'pbp', 'os', 'jarkom', 'rpl', 'stat', 'kripto', 'tba')
+    else:
+        keywords = ('ai', 'ml', 'sc', 'ppl', 'manpro', 'kapita', 'ta', 'skripsi', 'cloud', 'sec')
+    prioritized = [c for c in catalogue if any(k in c.lower() for k in keywords)]
+    if len(prioritized) < limit:
+        for c in catalogue:
+            if c not in prioritized:
+                prioritized.append(c)
+            if len(prioritized) >= limit:
+                break
+    return prioritized[:limit]
+
+
 @require_GET
 @never_cache
 def friend_detail(request, pk):
@@ -613,26 +636,26 @@ def friend_detail(request, pk):
 
     classes = list(profile.enrolled_classes or [])
     interests = list(profile.interests or [])
-    shared_classes = [c for c in classes if c in my_classes]
-    shared_interests = [i for i in interests if i.casefold() in my_interests]
+    banner_preset, banner_image = banner_parts(profile.banner_url)
 
-    return render(request, 'meets/friend_detail.html', {
-        'friend_detail': {
-            'id': target_user.pk,
-            'name': profile.display_name or target_user.username,
-            'username': target_user.username,
-            'avatar': profile.avatar_url or '',
-            'major': profile.major or '',
-            'custom_status': profile.custom_status or '',
-            'bio': profile.bio or '',
-            'live_status': get_user_status(target_user),
-            'next_class': next_class(classes),
-            'classes': classes,
-            'shared_classes': shared_classes,
-            'interests': interests,
-            'shared_interests': shared_interests,
-            'contact': contact,
-            'has_contact': has_contact,
+    return render(request, 'meets/profile.html', {
+        'page': 'friends',
+        'is_own_profile': request.user.is_authenticated and request.user.pk == target_user.pk,
+        'profile_user': target_user,
+        'profile': profile,
+        'banner_preset': banner_preset,
+        'banner_image': banner_image,
+        'website': website,
+        'whatsapp_url': _whatsapp_url(profile.whatsapp),
+        'live_status': get_user_status(target_user),
+        'next_class': next_class(classes),
+        'classes': classes,
+        'interests': interests,
+        'current_semester': profile.current_semester(),
+        'stats': {
+            'friends': Friendship.objects.filter(user=target_user, status=Friendship.Status.ACCEPTED).count(),
+            'hosted': Meet.objects.filter(host=target_user).count(),
+            'joined': Participation.objects.filter(user=target_user, status=Participation.Status.JOINED).count(),
         },
         'suggested': _suggested_users(request.user, limit=4),
     })
@@ -662,9 +685,12 @@ def profile_page(request):
     if website and not re.match(r'^https?://', website, re.IGNORECASE):
         website = f'https://{website}'
     banner_preset, banner_image = banner_parts(profile.banner_url)
+    eff_semester = profile.current_semester()
 
     return render(request, 'meets/profile.html', {
         'page': 'profile',
+        'is_own_profile': True,
+        'profile_user': user,
         'form': form,
         'form_open': request.method == 'POST',  # reopen the modal when validation fails
         'profile': profile,
@@ -676,6 +702,8 @@ def profile_page(request):
         'next_class': next_class(classes),
         'classes': classes,
         'interests': list(profile.interests or []),
+        'current_semester': eff_semester,
+        'top_suggested_classes': _top_suggested_classes(eff_semester),
         'stats': {
             'friends': Friendship.objects.filter(user=user, status=Friendship.Status.ACCEPTED).count(),
             'hosted': Meet.objects.filter(host=user).count(),

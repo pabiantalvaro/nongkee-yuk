@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Profile · nongkee</title>
+  <title>{% if is_own_profile %}My Profile{% else %}{{ profile.display_name }}{% endif %} · nongkee</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'meets/nongkee.css' %}?v=6">
   <script src="{% static 'meets/nongkee.js' %}?v=6" defer></script>
@@ -32,8 +32,8 @@
     <div class="profile-shell">
       <div class="profile-main-col">
     <div class="view-head">
-      <h1 class="view-title">My Profile</h1>
-      <p class="view-subtitle">Begini tampilan profilmu untuk teman-teman di nongkee</p>
+      <h1 class="view-title">{% if is_own_profile %}My Profile{% else %}{{ profile.display_name }}{% endif %}</h1>
+      <p class="view-subtitle">{% if is_own_profile %}Begini tampilan profilmu untuk teman-teman di nongkee{% else %}@{{ profile_user.username }} · Profil teman di nongkee{% endif %}</p>
     </div>
 
     <!-- Hero: banner, avatar, name, status -->
@@ -41,7 +41,9 @@
       <div class="profile-banner{% if banner_preset %} preset-{{ banner_preset }}{% endif %}"{% if banner_image %} style="background-image:url('{{ banner_image }}')"{% endif %}>
         <span class="banner-glow banner-glow-1"></span>
         <span class="banner-glow banner-glow-2"></span>
-        <button type="button" class="edit-banner-btn" data-open-profile-modal>Ganti banner</button>
+        {% if is_own_profile %}
+          <button type="button" class="edit-banner-btn" data-open-profile-modal>Ganti banner</button>
+        {% endif %}
       </div>
       <div class="profile-identity-row">
         <div class="profile-identity-left">
@@ -59,6 +61,7 @@
               <span class="profile-display-name">{{ profile.display_name }}</span>
               <span class="profile-live-pill">{{ live_status.badge }}</span>
               {% if profile.major %}<span class="blog-tag">{{ profile.major }}</span>{% endif %}
+              {% if current_semester %}<span class="blog-tag">Semester {{ current_semester }}</span>{% endif %}
             </div>
             <span class="profile-handle-meta">@{{ user.get_username }}{% if profile.npm %} · NPM {{ profile.npm }}{% endif %}</span>
             {% if profile.custom_status %}
@@ -70,7 +73,9 @@
           </div>
         </div>
         <div class="profile-hero-actions">
+        {% if is_own_profile %}
           <button type="button" class="btn-primary-pill" id="openProfileModal" data-open-profile-modal>Edit Profile</button>
+        {% endif %}
         </div>
       </div>
     </section>
@@ -247,6 +252,7 @@
     </div>
   </main>
 
+  {% if is_own_profile %}
   <!-- Edit Profile modal -->
   <div class="profile-modal-scrim" id="profileScrim"{% if not form_open %} hidden{% endif %}></div>
   <form class="profile-modal" id="profileModal" method="post" action="{% url 'meets:profile' %}" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle"{% if not form_open %} hidden{% endif %}>
@@ -284,6 +290,11 @@
           <label class="field-label" for="{{ form.npm.id_for_label }}">NPM</label>
           {{ form.npm }}
           {{ form.npm.errors }}
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="{{ form.semester.id_for_label }}">Semester (auto +1 tiap Jan &amp; Agu)</label>
+          {{ form.semester }}
+          {{ form.semester.errors }}
         </div>
         <div class="field-group">
           <label class="field-label" for="{{ form.major.id_for_label }}">Jurusan</label>
@@ -355,6 +366,16 @@
           <span class="class-count-pill" id="classSelectedCount">0 dipilih</span>
         </div>
         <input type="search" id="classSearchInput" class="input-txt" placeholder="Cari mata kuliah atau kelas, mis. DDP atau KI..." autocomplete="off">
+        {% if top_suggested_classes %}
+          <div class="semester-suggestions">
+            <span class="semester-suggestions-label">Top suggestions (Semester {{ current_semester }}):</span>
+            <div class="semester-suggestions-list">
+              {% for cls in top_suggested_classes %}
+                <button type="button" class="mini-pill semester-suggest-btn" data-toggle-class="{{ cls }}">+ {{ cls }}</button>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
         <div class="class-checklist" id="classChecklist">
           {% for val, lbl in form.enrolled_classes.field.choices %}
             <label class="class-check-item" data-class-search="{{ lbl|lower }}">
@@ -626,7 +647,18 @@
     bannerValue.value = 'preset:emerald'; renderBanner();
   });
   renderBanner();
+  document.querySelectorAll('[data-toggle-class]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var val = btn.getAttribute('data-toggle-class');
+      var cb = document.querySelector('#classChecklist input[type="checkbox"][value="' + CSS.escape(val) + '"]');
+      if (cb) {
+        cb.checked = !cb.checked;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  });
 })();
 </script>
+{% endif %}
 </body>
 </html>

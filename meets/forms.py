@@ -105,7 +105,7 @@ class ProfileForm(forms.ModelForm):
     class Meta:
         model = UserProfile
         fields = [
-            'display_name', 'avatar_url', 'banner_url', 'bio', 'custom_status', 'npm', 'major', 'location',
+            'display_name', 'avatar_url', 'banner_url', 'bio', 'custom_status', 'npm', 'major', 'semester', 'location',
             'github_handle', 'instagram_handle', 'steam_handle', 'whatsapp', 'line_id', 'website_url',
             'enrolled_classes', 'interests',
         ]
@@ -120,13 +120,23 @@ class ProfileForm(forms.ModelForm):
             self.initial['interests'] = ', '.join(self.instance.interests or [])
             preset, image = banner_parts(self.instance.banner_url)
             self.initial['banner_url'] = image or f'preset:{preset}'
-        for name in ('display_name', 'major', 'location', 'custom_status', 'npm',
+        for name in ('display_name', 'major', 'semester', 'location', 'custom_status', 'npm',
                      'github_handle', 'instagram_handle', 'steam_handle', 'whatsapp', 'line_id', 'website_url'):
             self.fields[name].widget.attrs.setdefault('class', 'input-txt')
+        self.fields['semester'].widget.attrs.update({'min': 1, 'max': 14, 'placeholder': 'Contoh: 3'})
         self.fields['bio'].widget.attrs.setdefault('class', 'profile-textarea')
         self.fields['interests'].widget.attrs.setdefault('class', 'input-txt')
         self.fields['avatar_url'].widget.attrs['id'] = 'avatarValue'
         self.fields['banner_url'].widget.attrs['id'] = 'bannerValue'
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        if 'semester' in self.changed_data or (obj.semester and not obj.semester_updated_at):
+            from django.utils import timezone
+            obj.semester_updated_at = timezone.localdate()
+        if commit:
+            obj.save()
+        return obj
 
     def clean_display_name(self):
         return self.cleaned_data['display_name'].strip()
