@@ -148,7 +148,7 @@
                    data-friend-state="{{ item.status.state }}"
                    data-friend-search="{{ item.profile.display_name|default:item.user.username|lower }} {{ item.user.username|lower }} {{ item.shared_classes|join:' '|lower }} {{ item.shared_interests|join:' '|lower }}">
             <div class="friend-top">
-              <button type="button" class="friend-identity" data-detail-url="{% url 'meets:friend_detail' item.user.pk %}" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit;">
+              <a href="{% url 'meets:friend_detail' item.user.pk %}" class="friend-identity" style="text-decoration:none;color:inherit;">
                 <div class="av friend-av" aria-hidden="true">
                   {% if item.profile.avatar_url %}
                     <img src="{{ item.profile.avatar_url }}" alt="{{ item.user.username }}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
@@ -160,7 +160,7 @@
                   <h2 class="friend-name">{{ item.profile.display_name|default:item.user.username }}</h2>
                   <div class="friend-meta">@{{ item.user.username }} · {{ item.profile.major|default:'Ilmu Komputer' }}</div>
                 </div>
-              </button>
+              </a>
               <span class="status-pill {{ item.status.badge_class }}">{{ item.status.badge }}</span>
             </div>
 

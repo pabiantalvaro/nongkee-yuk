@@ -4734,3 +4734,14 @@ a.profile-stat-cell:hover {
   font-size: 13px;
   color: var(--muted, #64748b);
 }
+
+
+/* Hide scrollbars globally while preserving scroll behavior */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
