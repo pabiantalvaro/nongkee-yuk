@@ -124,6 +124,8 @@ class FriendDetailTests(TestCase):
         self.assertContains(response, 'bobdev')
         self.assertContains(response, 'https://bob.dev')
         self.assertContains(response, 'bob@ui.ac.id')
+        # The viewer's own email must not be shown on a friend's profile.
+        self.assertNotContains(response, 'alice@ui.ac.id')
 
     def test_non_friend_is_forbidden(self):
         self.client.login(username='charlie', password='password123')
@@ -191,6 +193,13 @@ class ProfilePageTests(TestCase):
         response = self.client.get(reverse('meets:profile'))
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse('meets:login'), response['Location'])
+
+    def test_profile_page_renders_with_and_without_semester(self):
+        # Regression: suggested classes used to slice the class catalogue dict and crash with KeyError.
+        self.client.login(username='ben', password='password123')
+        self.assertEqual(self.client.get(reverse('meets:profile')).status_code, 200)
+        UserProfile.objects.filter(user=self.user).update(semester=3)
+        self.assertEqual(self.client.get(reverse('meets:profile')).status_code, 200)
 
     def test_profile_page_renders_own_profile(self):
         self.client.login(username='ben', password='password123')

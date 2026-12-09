@@ -581,7 +581,8 @@ def _suggested_users(viewer, limit=4):
 
 def _top_suggested_classes(semester, limit=6):
     """Return top suggested classes from the catalogue tailored to the user's semester."""
-    catalogue = class_catalogue()
+    # class_catalogue() is a dict keyed by "Mata Kuliah · Kelas"; slice its labels, not the dict.
+    catalogue = list(class_catalogue())
     if not semester or not catalogue:
         return catalogue[:limit]
     # Heuristic: early semesters (1-2) favor foundational courses (DDP, Kalkulus, Matdis, PSD),
